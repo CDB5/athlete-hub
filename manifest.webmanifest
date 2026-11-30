@@ -4,7 +4,7 @@
   "short_name": "Athlete Hub",
   "description": "Sportagenda, trainingslogboek, voeding en herstel.",
   "lang": "nl-BE",
-  "start_url": "./",
+  "start_url": "./#today",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3f5f1",

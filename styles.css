@@ -157,7 +157,7 @@ section.view > div:first-child > .muted { max-width: 75ch; }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover { border-color: #ba5c5c; background: #fff2f0; }
 
-/* Today shows the next session and the three daily actions first. */
+/* Today keeps the current day's sessions and their completion in view. */
 .today-heading { min-height: 48px; }
 .today-heading h1 { margin: 0; }
 .today-heading time { font-size: .875rem; font-weight: 600; }
@@ -431,7 +431,7 @@ footer { width: calc(100% - var(--sidebar)); margin-left: var(--sidebar); border
   .test-panel .row { align-items: flex-start; }
   .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .more-grid .btn { font-size: .875rem; padding: 14px; }
-  .log-context { width: 100%; grid-template-columns: minmax(105px, .85fr) minmax(0, 1fr); }
+  .log-context { width: 100%; grid-template-columns: minmax(0, 1fr); }
   #polar-fields .fields { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -515,3 +515,25 @@ footer { width: calc(100% - var(--sidebar)); margin-left: var(--sidebar); border
   #tour-pointer { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sport-card,.gym-set-row { transition: none; } }
+
+/* Current-day completion and mobile session controls. */
+#today-next.is-complete { color: #18370d; background: #eaf6df; border-color: #96ba7a; border-left-color: #397a1d; }
+#today-next.is-complete .eyebrow { color: #2c5b18; }
+#today-next.is-complete .muted { color: #3a5630; }
+#today-next.is-complete .btn { color: #244d12; border-color: #729b54; background: white; }
+#today-next.is-complete .btn:hover { color: #173008; background: var(--primary); }
+#today-next.is-complete :focus-visible { outline-color: #356b18; }
+.today-completed-note { display: block; padding: 10px 12px; margin-bottom: 18px; border: 1px solid #67934e; border-radius: 10px; color: #e5f9d7; background: #263e1d; font-size: .875rem; font-weight: 650; }
+.gym-summary.is-finished { border-color: #93b978; border-left: 5px solid #397a1d; background: #edf8e4; }
+.gym-summary.is-finished .gym-session-status { display: inline-block; color: white; background: #326c1a; border-radius: 8px; padding: 8px 12px; font-size: 1rem; letter-spacing: 0; margin-bottom: 12px; }
+#gym-completion-detail { color: #315022; margin-block: 8px; }
+.log-context > label,.log-context input,.log-context select { min-inline-size: 0; max-inline-size: 100%; }
+#log-date { display: block; width: 100%; min-width: 0; max-width: 100%; appearance: none; -webkit-appearance: none; }
+#log-date::-webkit-date-and-time-value { text-align: left; }
+#log-session { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+@media (max-width: 820px) {
+  .fields.log-context { flex: 1 0 100%; width: 100%; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .log-context > label { width: 100%; }
+  .gym-summary.is-finished .actions { width: 100%; }
+  .gym-summary.is-finished .actions .btn { flex: 1 1 145px; }
+}

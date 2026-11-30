@@ -1,7 +1,7 @@
 'use strict';
 let tourActive=false, tourStep=0, tourReturn='today', tourOwner=null, tourTimer=null;
 const tourSteps=[
-  {tab:'today',target:'.nav [data-tab="today"]',title:'Je sportdag begint hier',text:'Vandaag toont je eerstvolgende sessie, voeding en herstel. Met de snelle knoppen kun je meteen een training, maaltijd of check-in openen.'},
+  {tab:'today',target:'.nav [data-tab="today"]',title:'Je sportdag begint hier',text:'Vandaag toont de sessies van vandaag, voeding en herstel. Na het afronden blijft je voltooiing hier zichtbaar. Met de snelle knoppen kun je meteen een training, maaltijd of check-in openen.'},
   {tab:'agenda',target:'#agenda-list',fallback:'.nav [data-tab="agenda"]',title:'Agenda: wat staat er op de planning?',text:'Plan hier je sportmomenten. Een gekozen programma zet zijn trainingen automatisch in je agenda. Open een sessie om te zien wat je moet doen of om ze te loggen.'},
   {tab:'logbook',target:'#gym-new',title:'My Gym: je echte fitnesssessie',text:'Start een lege sessie of laad de geplande training. Je krijgt alle oefeningen met hun sets onder elkaar. Vul kg en herhalingen in; vink een set af en de regel wordt groen. Rond de training af wanneer je klaar bent.'},
   {tab:'food',target:'.nav [data-tab="food"]',title:'Voeding: je dag in cijfers',text:'Voeg maaltijden en porties toe en vergelijk je dagtotaal met je eigen doelen. Je kunt producten en recepten bewaren om ze later snel opnieuw te gebruiken. Controleer je startdoelen via Doel aanpassen.'},

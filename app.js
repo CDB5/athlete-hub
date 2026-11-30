@@ -426,35 +426,40 @@ function totalsFor(date){
   }
   return sums;
 }
-const clockTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const programTimes = {2:'19:30',4:'20:00',5:'18:30'};
-function nextSession(){
-  const now=clockTime.format(new Date());
-  const canStart=(date,time)=>date>current||(date===current&&(!time||time>=now));
-  const choices=Object.keys(state.events).filter(date=>date>=current).flatMap(date=>
-    state.events[date].filter(item=>!item.done&&canStart(date,item.time)).map(item=>({date,time:item.time,title:item.title,session:eventLogId(item)})));
-  if(state.program?.enabled){
-    for(let offset=Math.max(0,delta(current,START));offset<70;offset++){
-      const date=plusDay(START,offset), day=weekday(date), time=programTimes[day]??'';
-      if(!workoutDay(date)||state.done[date]||!canStart(date,time))continue;
-      choices.push({date,time,title:session(Math.floor(offset/7),day).title,session:programLogId(date),program:true});
-      break;
-    }
+function sessionFinished(date,id){
+  const event=(state.events[date]??[]).find(item=>eventLogId(item)===id);
+  if(event)return event.done===true;
+  if(state.program&&id===programLogId(date))return state.done[date]===true;
+  return state.workouts[gymKey(date,id)]?.status==='finished';
+}
+function todaySessions(){
+  const choices=sortedEvents(current).map(item=>({date:current,time:item.time,title:item.title,session:eventLogId(item)}));
+  const offset=planOffset(current);
+  if(offset!==null&&workoutDay(current))choices.push({date:current,time:programTimes[weekday(current)]??'',
+    title:session(Math.floor(offset/7),weekday(current)).title,session:programLogId(current),program:true});
+  for(const workout of Object.values(state.workouts)){
+    if(workout.date===current&&!choices.some(item=>item.session===workout.session))choices.push({date:current,time:'',title:workout.title,session:workout.session});
   }
-  return choices.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00'))[0];
+  return choices.map(item=>({...item,done:sessionFinished(current,item.session)}))
+    .sort((a,b)=>(a.time||'00:00').localeCompare(b.time||'00:00'));
 }
 function renderToday(){
   if($('today').hidden)return;
   const offset=planOffset(current), items=sortedEvents(current), g=goalFor(current), totals=totalsFor(current), kind=typeFor(current);
-  const upcoming=nextSession();
+  const sessions=todaySessions(), finished=sessions.filter(item=>item.done), pending=sessions.filter(item=>!item.done);
+  const active=pending[0], complete=sessions.length>0&&!pending.length;
   const dateLabel=date=>DAYS[weekday(date)]+' '+fmtDate(date);
   const stage=offset!==null?'Vertical Jump · week '+(Math.floor(offset/7)+1):'';
   $('today-date').innerHTML='<time class="muted" datetime="'+current+'">'+dateLabel(current)+'</time>'+(stage?'<span class="pill ok">'+stage+'</span>':'')+accountBadge();
-  $('today-next').innerHTML='<p class="eyebrow">VOLGENDE SESSIE</p>'+
-    (upcoming?'<div class="row between"><div><h2>'+escapeHTML(upcoming.title)+'</h2><p class="small muted">'+dateLabel(upcoming.date)+(upcoming.time?' · '+upcoming.time:'')+'</p></div>'+
-      (upcoming.program?'<button type="button" class="btn small" data-jump="'+upcoming.date+'">Bekijk sessie</button>':'<button type="button" class="btn small" data-open-agenda="'+upcoming.date+'">Open agenda</button>')+'</div>':
-      '<div class="row between"><h2>Geen volgende sessie</h2><button type="button" class="btn small" data-new-agenda="'+current+'">Plan een sessie</button></div>');
-  const logId=upcoming?.date===current?upcoming.session:'free';
+  $('today-next').classList.toggle('is-complete',complete);
+  $('today-next').innerHTML='<p class="eyebrow">'+(complete?'✓ VOLTOOID VANDAAG':'JOUW SESSIES VANDAAG')+'</p>'+
+    (complete?'<div class="row between"><div><h2>'+(sessions.length===1?'Sessie van vandaag voltooid':'Alle sessies van vandaag voltooid')+'</h2><p class="small muted">'+escapeHTML(finished.map(item=>item.title).join(' · '))+'</p><p class="small">'+(sessions.length===1?'Je sessie is afgerond en bewaard.':finished.length+' van '+sessions.length+' sessies afgerond. Je trainingen zijn bewaard.')+'</p></div>'+
+      (sessions.length===1?'<button type="button" class="btn small" data-log-date="'+current+'" data-log-session="'+escapeHTML(finished[0].session)+'">Bekijk sessie</button>':'<button type="button" class="btn small" data-open-agenda="'+current+'">Bekijk sessies</button>')+'</div>':
+      active?(finished.length?'<p class="today-completed-note">✓ '+finished.length+' van '+sessions.length+' sessies voltooid · '+escapeHTML(finished.map(item=>item.title).join(' · '))+'</p>':'')+
+        '<div class="row between"><div><h2>'+escapeHTML(active.title)+'</h2><p class="small muted">'+dateLabel(current)+(active.time?' · '+active.time:'')+' · Nog te voltooien</p></div><button type="button" class="btn small" data-log-date="'+current+'" data-log-session="'+escapeHTML(active.session)+'">Open sessie</button></div>':
+        '<div class="row between"><div><h2>'+(offset!==null&&!workoutDay(current)?'Rustdag':'Geen sessie gepland vandaag')+'</h2><p class="small muted">Je volgende sportmomenten vind je in de agenda.</p></div><button type="button" class="btn small" data-new-agenda="'+current+'">Plan een sessie</button></div>');
+  const logId=active?.session??(finished.length===1?finished[0].session:'free');
   $('today-actions').innerHTML='<button type="button" class="btn primary" data-log-date="'+current+'" data-log-session="'+escapeHTML(logId)+'" data-log-focus>Log een set</button>'+
     '<button type="button" class="btn" data-food-date="'+current+'" data-food-focus>Maaltijd toevoegen</button>'+
     '<button type="button" class="btn" data-recovery-date="'+current+'" data-recovery-focus>Check-in</button>';
@@ -1443,14 +1448,6 @@ $('wipe-data').addEventListener('click',async ()=>{
     setStatus('backup-status','De app kon de gegevens niet wissen. Je kunt de sitegegevens wissen in je browserinstellingen.');
   }
 });
-if(location.protocol==='https:'||location.protocol==='http:')$('copy-link').hidden=false;
-$('copy-link').addEventListener('click',()=>{
-  const url=new URL(location.href);
-  url.hash='';
-  url.search='';
-  url.pathname=url.pathname.replace(/\/index\.html$/,'/');
-  copyText(url.href,'footer-status','Link gekopieerd.');
-});
 function setLoading(button,loading){
   button.disabled=loading;
   button.setAttribute('aria-busy',String(loading));
@@ -1751,9 +1748,11 @@ async function startApp(){
   readyToRender=true;
   $('main').inert=false;
   $('startup-status').hidden=true;
-  const initialTab=accountRecovery?'account':location.hash.slice(1);
+  const requestedTab=location.hash.slice(1);
+  const initialTab=accountRecovery?'account':['privacy','terms'].includes(requestedTab)?requestedTab:'today';
   performance.mark('athlete-hub-render-start');
-  showTab(initialTab==='tests'?'about':$(initialTab)?.classList.contains('view')?initialTab:'today',false);
+  showTab(initialTab,false);
+  if(canUseApp()&&initialTab==='today')history.replaceState(null,'',location.pathname+location.search+'#today');
   finishAccountStartup();
   maybeStartTour();
   performance.measure('athlete-hub-first-render','athlete-hub-render-start');

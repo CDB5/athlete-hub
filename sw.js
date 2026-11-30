@@ -1,6 +1,6 @@
 const root = new URL(self.registration.scope);
 const cachePrefix = 'athlete-hub:' + root.pathname + ':';
-const cacheName = cachePrefix + 'v12';
+const cacheName = cachePrefix + 'v13';
 const appPage = new URL('index.html', root).href;
 const files = [
   'index.html', 'styles.css', 'storage.js', 'products.js', 'recovery.js', 'app.js', 'manifest.webmanifest',

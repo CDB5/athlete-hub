@@ -23,7 +23,7 @@
 <p id="storage-note" class="notice error" hidden>De browseropslag werkt hier niet. Nieuwe invoer kan tijdelijk zijn. Bewaar indien nodig een back-up via Instellingen.</p>
 <section class="view" id="today" hidden>
   <div class="row between today-heading"><h1>Vandaag</h1><div id="today-date" class="row"></div></div>
-  <article class="card now" id="today-next" aria-label="Volgende sessie"></article>
+  <article class="card now" id="today-next" aria-label="Sessies van vandaag" aria-live="polite"></article>
   <div class="actions quick-actions" id="today-actions" aria-label="Snel toevoegen"></div>
   <div class="grid"><article class="card" id="today-session"></article><div class="stack"><article class="card" id="today-food"></article><article class="card" id="today-progress"></article><article class="card" id="today-recovery"></article></div></div>
 </section>
@@ -127,7 +127,7 @@
   </article>
   <div id="gym-start" class="card"></div>
   <div id="gym-workout" hidden>
-    <article class="card gym-summary"><div class="row between"><div><p class="eyebrow" id="gym-session-state">ACTIEVE SESSIE</p><h3 id="gym-session-title"></h3><p class="small muted" id="gym-progress-text" aria-live="polite"></p></div><div class="actions"><button class="btn" id="gym-save-routine" type="button">Bewaar als routine</button><button class="btn primary" id="gym-finish" type="button">Training afronden</button></div></div><progress id="gym-progress" value="0" max="1" aria-label="Afgevinkte sets"></progress></article>
+    <article class="card gym-summary" id="gym-summary"><div class="row between"><div><p class="eyebrow gym-session-status" id="gym-session-state" tabindex="-1" role="status">ACTIEVE SESSIE</p><h3 id="gym-session-title"></h3><p id="gym-completion-detail" class="small" hidden></p><p class="small muted" id="gym-progress-text" aria-live="polite"></p></div><div class="actions"><button class="btn" id="gym-view-today" data-open="today" type="button" hidden>Bekijk Vandaag</button><button class="btn" id="gym-save-routine" type="button">Bewaar als routine</button><button class="btn primary" id="gym-finish" type="button">Training afronden</button></div></div><progress id="gym-progress" value="0" max="1" aria-label="Afgevinkte sets"></progress></article>
     <div id="gym-exercises" class="stack"></div>
     <button class="btn gym-add-exercise" id="gym-add-exercise" type="button">Oefening toevoegen</button>
   </div>
@@ -316,8 +316,8 @@
 </section>
 </main>
 <footer><div class="wrap footer-row"><span>Athlete Hub</span><div class="actions">
-  <a href="#privacy">Privacybeleid</a><a href="#terms">Gebruiksvoorwaarden</a><a href="#account" data-public-login>Aanmelden</a><button class="btn small" id="copy-link" type="button" hidden>Kopieer link</button>
-</div><p class="status" id="footer-status" role="status"></p></div></footer>
+  <a href="#privacy">Privacybeleid</a><a href="#terms">Gebruiksvoorwaarden</a><a href="#account" data-public-login>Aanmelden</a>
+</div></div></footer>
 <dialog id="account-start-dialog" aria-labelledby="account-start-title" aria-describedby="account-start-description">
   <div class="start-brand"><img src="./assets/logo-96.png" width="54" height="54" alt=""><span class="eyebrow">ATHLETE HUB</span></div>
   <h2 id="account-start-title">Jouw sport, op al je toestellen</h2>

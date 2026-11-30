@@ -13,7 +13,7 @@ function resetGym(){
 }
 function resumeMyGym(){
   if(logSession!=='free'||gymRows().length)return;
-  const active=Object.values(state.workouts).filter(item=>item.date===logDate&&item.status==='active').sort((a,b)=>b.startedAt.localeCompare(a.startedAt))[0];
+  const active=Object.values(state.workouts).filter(item=>item.date===logDate&&!sessionFinished(item.date,item.session)).sort((a,b)=>b.startedAt.localeCompare(a.startedAt))[0];
   if(active)logSession=active.session;
 }
 function cleanWorkout(item){
@@ -64,14 +64,16 @@ function gymValid(row){
 function gymProgress(){
   const rows=gymRows(), done=rows.filter(row=>row.completed!==false), volume=done.reduce((total,row)=>total+(exerciseById[row.exercise]?.load&&row.load!=null?row.amount*row.load:0),0);
   $('gym-progress').max=rows.length||1;$('gym-progress').value=done.length;
-  $('gym-progress-text').textContent=done.length+' van '+rows.length+' sets afgevinkt'+(volume?' · '+num(volume,0)+' kg gelogd volume':'');
-  $('gym-finish').disabled=!rows.length;
+  $('gym-progress-text').textContent=done.length+' van '+rows.length+' '+(rows.length===1?'set':'sets')+' afgevinkt'+(volume?' · '+num(volume,0)+' kg gelogd volume':'');
+  if(rows.length&&done.length===rows.length&&!sessionFinished(logDate,logSession))$('gym-progress-text').textContent+=' · Alles afgevinkt? Rond je training af.';
+  $('gym-finish').disabled=!rows.length&&!sessionFinished(logDate,logSession);
   $('gym-save-routine').disabled=!rows.length;
 }
 function renderMyGym(force=false){
   if($('logbook').hidden)return;
   const context=gymKey(logDate,logSession), rows=gymRows(), workout=state.workouts[context];
-  const exists=!!workout||rows.length>0;
+  const finished=sessionFinished(logDate,logSession);
+  const exists=!!workout||rows.length>0||finished;
   $('gym-start').hidden=exists;$('gym-workout').hidden=!exists;
   const canPlan=(logSession==='free'||logSession===programLogId(logDate))&&planOffset(logDate)!==null&&sessionForDate(logDate).moves.some(([name])=>exerciseByName[name]);
   if(!exists){
@@ -81,8 +83,13 @@ function renderMyGym(force=false){
       '<div class="gym-routines"><h3>Mijn routines</h3>'+routineMarkup()+'</div>';
   }
   $('gym-session-title').textContent=workout?.title??logSetup().title;
-  $('gym-session-state').textContent=workout?.status==='finished'?'AFGEROND · JE KUNT JE INVOER NOG WIJZIGEN':'ACTIEVE SESSIE';
-  $('gym-finish').textContent=workout?.status==='finished'?'Training heropenen':'Training afronden';
+  $('gym-session-state').textContent=finished?'✓ Training voltooid':'ACTIEVE SESSIE';
+  $('gym-summary').classList.toggle('is-finished',finished);
+  $('gym-completion-detail').hidden=!finished;
+  $('gym-completion-detail').textContent='Deze sessie is afgerond. '+(logDate===current?'Je voltooiing is ook zichtbaar op Vandaag.':'Je kunt je uitgevoerde sets hieronder terugkijken.');
+  $('gym-view-today').hidden=!finished;
+  $('gym-finish').textContent=finished?'Training heropenen':'Training afronden';
+  $('gym-finish').classList.toggle('primary',!finished);
   gymProgress();
   // Een cloudverversing mag het veld waarin iemand typt niet vervangen.
   if(!force&&gymRenderedContext===context&&$('gym-exercises').contains(document.activeElement))return;
@@ -102,7 +109,7 @@ function renderMyGym(force=false){
           '<input type="text" maxlength="8" inputmode="'+(exercise.unit==='reps'?'numeric':'decimal')+'" data-gym-field="amount" aria-label="'+label+' · '+escapeHTML(unit.name)+'" value="'+(row.amount??'')+'" placeholder="'+escapeHTML(exercise.unit)+'">'+
           '<label class="gym-check"><input type="checkbox" data-gym-complete aria-label="'+label+' voltooid"'+(row.completed!==false?' checked':'')+'><span aria-hidden="true">✓</span></label><button class="gym-delete-set" type="button" data-gym-delete-set="'+escapeHTML(row.id)+'" aria-label="Verwijder '+label+'">×</button></div>';
       }).join('')+'</div><div class="actions spaced"><button class="btn small" type="button" data-gym-add-set="'+escapeHTML(block.id)+'">Set toevoegen</button><button class="btn small" type="button" data-gym-copy-set="'+escapeHTML(block.id)+'">Vorige set kopiëren</button></div></article>';
-  }).join('')||'<article class="card gym-empty"><h3>Je sessie staat klaar</h3><p class="muted">Voeg je eerste oefening toe. Daarna vul je per set je gewicht en herhalingen in.</p></article>';
+  }).join('')||(finished?'<article class="card gym-empty"><h3>Geen sets gelogd</h3><p class="muted">Deze sessie is als voltooid gemarkeerd. Je kunt alsnog de werkelijk uitgevoerde sets toevoegen.</p></article>':'<article class="card gym-empty"><h3>Je sessie staat klaar</h3><p class="muted">Voeg je eerste oefening toe. Daarna vul je per set je gewicht en herhalingen in.</p>'+(canPlan?'<button class="btn primary" type="button" id="gym-start-planned">Laad geplande oefeningen</button>':'')+'</article>');
 }
 function routineMarkup(){
   const routines=Object.values(state.gymRoutines);
@@ -216,12 +223,12 @@ function gymEditRow(input,complete=false){
 function gymFinish(){
   gymMessage('');
   const key=gymKey(logDate,logSession), previous=state.workouts[key];
-  if(previous?.status==='finished'){
-    const changes=[gymStoreWorkout({...previous,status:'active',finishedAt:''})];
+  if(sessionFinished(logDate,logSession)){
+    const changes=[gymStoreWorkout({date:logDate,session:logSession,title:previous?.title??logSetup().title,startedAt:previous?.startedAt??'',status:'active',finishedAt:''})];
     const event=(state.events[logDate]??[]).find(item=>eventLogId(item)===logSession);
     if(event){event.done=false;changes.push(storedListItem('event',event,logDate));}
     if(state.program&&logSession===programLogId(logDate)&&planOffset(logDate)!==null){delete state.done[logDate];changes.push(removeItem('done',logDate,START));}
-    void saveStatus('gym-status','Training heropend.',...changes);renderLog();return;
+    void saveStatus('gym-status','Training heropend.',...changes);renderLog();focusInput($('gym-session-state'));return;
   }
   const rows=gymRows(), remaining=rows.filter(row=>row.completed===false).length;
   if(!rows.some(row=>row.completed!==false)){gymMessage('Vink eerst minstens één uitgevoerde set af.','error');return;}
@@ -230,7 +237,7 @@ function gymFinish(){
   const event=(state.events[logDate]??[]).find(item=>eventLogId(item)===logSession);
   if(event){event.done=true;changes.push(storedListItem('event',event,logDate));}
   if(state.program&&logSession===programLogId(logDate)&&planOffset(logDate)!==null){state.done[logDate]=true;changes.push(storeItem('done',logDate,true,START));}
-  void saveStatus('gym-status','Training afgerond. Je afgevinkte sets zijn bewaard.',...changes);renderLog();renderToday();
+  void saveStatus('gym-status','Training afgerond. Je afgevinkte sets zijn bewaard.',...changes);renderLog();renderToday();focusInput($('gym-session-state'));
 }
 function initGym(){
   document.body.insertAdjacentHTML('beforeend',`<dialog id="gym-new-dialog" aria-labelledby="gym-new-title"><h2 id="gym-new-title">Nieuwe fitnesssessie</h2><form id="gym-new-form"><div class="fields"><label class="full">Naam<input name="title" required maxlength="90" value="Fitness"></label><label>Datum<input name="date" type="date" required></label><label>Begin met<select name="routine"></select></label></div><p class="small muted spaced">Elke nieuwe sessie krijgt eigen sets. Een routine blijft bewaard voor de volgende keer.</p><div class="actions"><button class="btn primary" type="submit">Sessie starten</button><button class="btn" type="button" data-gym-close>Annuleren</button></div></form></dialog>

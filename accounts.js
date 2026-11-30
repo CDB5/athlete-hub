@@ -143,7 +143,7 @@ async function switchAccount(session,event){
     previous?.close?.();database=next;storageFailed=false;
     state=next?stateFromRecords(next.initial):emptyState();if(next)delete next.initial;
     updateAccountAccess();
-    if(readyToRender){loadStateViews();$('main').inert=false;if(!user)showTab('account',false);}
+    if(readyToRender){loadStateViews();$('main').inert=false;showTab(user&&!accountRecovery?'today':'account');}
     if(user){
       void next.sync();
       void accountClient.from('profiles').select('username').eq('id',user.id).single().then(({data})=>{
