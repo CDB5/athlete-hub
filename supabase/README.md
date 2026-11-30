@@ -68,10 +68,12 @@ Er wordt één database gebruikt met een `user_id` op iedere gegevensrij. Een ap
 | `public.athlete_records` | Een rij per product, maaltijd, set, recept, meting of instelling |
 | `public.my_products` | SQL-view van bewaarde producten met direct bruikbare kolommen |
 | `public.my_meals` | SQL-view van maaltijden met berekende kcal en eiwit per ingevoerde portie |
-| `public.my_training_sets` | SQL-view van trainingssets |
+| `public.my_training_sets` | SQL-view van trainingssets, inclusief nog open setregels |
 | `public.athlete_login_limits` | Technische tellers voor de serverfunctie; niet leesbaar door gebruikers |
 
 De primaire sleutel van een record is `(user_id, collection, scope, id)`. `collection` is het soort item, `scope` bijvoorbeeld een datum en `id` het vaste item-ID. De inhoud staat in PostgreSQL `JSONB`, zodat de bestaande dagboeken en nieuwe soorten metingen zonder gegevensverlies meekunnen. Dit is een flexibele eerste versie; de views geven gewone SQL-kolommen. Later kunnen onderdelen naar verder genormaliseerde tabellen worden omgezet.
+
+My Gym bewaart ook nog open setregels: `value ->> 'completed'` is dan `false`. Voor analyses van uitgevoerde sets filter je met `coalesce((value ->> 'completed')::boolean, true)`. Het ontbrekende veld bij oudere sets geldt als uitgevoerd. Sessies, routines en de afgeronde rondleiding gebruiken de bestaande `meta`-collectie, met respectievelijk `gym:…`, `routine:…` en `onboarding:v1` als ID. Voor deze appupdate is geen nieuwe SQL-migratie nodig.
 
 De SQL Editor draait als beheerder en kan meer zien dan een gewone appgebruiker. Onderstaande voorbeelden tonen daarom een filter op gebruikersnaam. Een appgebruiker krijgt via RLS uitsluitend zijn eigen rijen.
 

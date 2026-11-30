@@ -451,3 +451,67 @@ footer { width: calc(100% - var(--sidebar)); margin-left: var(--sidebar); border
   *, *::before, *::after { transition: none !important; }
   .loading::before { animation: none; }
 }
+
+/* Mijn sport en My Gym */
+.sport-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.sport-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; cursor: pointer; color: var(--text); transition: border-color .18s,transform .18s; }
+.sport-card:hover { border-color: #5b7a36; transform: translateY(-2px); }
+.sport-card strong { font-size: 1.4rem; }
+.sport-card > span:not(.sport-symbol):not(.sport-link) { color: var(--muted); }
+.sport-symbol { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--dark); color: var(--primary); font-weight: 750; }
+.sport-link { margin-top: auto; padding-top: 8px; font-weight: 650; font-size: .875rem; color: var(--link); }
+.gym-routines { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 22px; }
+.gym-summary { margin-bottom: 18px; }
+.gym-summary progress { width: 100%; height: 8px; display: block; margin-top: 18px; border: 0; border-radius: 8px; overflow: hidden; background: var(--line); accent-color: #4d8d18; }
+.gym-summary progress::-webkit-progress-bar { background: var(--line); }
+.gym-summary progress::-webkit-progress-value { background: #4d8d18; border-radius: 8px; }
+.gym-exercise h3 { margin: 0; }
+.gym-load-hint { color: var(--muted); margin-block: 5px 12px; }
+.gym-target { background: var(--raised); border-left: 3px solid #6f973a; padding: 10px 12px; border-radius: 0 8px 8px 0; }
+.gym-table { margin-top: 18px; }
+.gym-table-head,.gym-set-row { display: grid; grid-template-columns: 34px minmax(70px,1fr) minmax(70px,1fr) minmax(70px,1fr) 44px 30px; gap: 10px; align-items: center; text-align: center; }
+.gym-unloaded .gym-table-head,.gym-unloaded .gym-set-row { grid-template-columns: 34px minmax(70px,1fr) minmax(70px,1fr) 44px 30px; }
+.gym-table-head { font-size: .8125rem; font-weight: 650; color: var(--muted); padding: 0 8px 8px; }
+.gym-set-row { border: 1px solid transparent; border-radius: 10px; padding: 7px; margin-bottom: 6px; transition: background .15s; }
+.gym-set-row:nth-child(odd) { background: #f6f7f4; }
+.gym-set-row.is-complete { background: #e3f4d6; border-color: #9bc786; }
+.gym-set-row input[data-gym-field] { width: 100%; min-width: 0; padding: 9px 4px; min-height: 44px; text-align: center; font-weight: 650; background: white; }
+.gym-set-row input[aria-invalid=true] { border-color: #a52b2b; background: #fff0f0; }
+.gym-set-number { font-weight: 700; }
+.gym-previous { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.gym-check { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; margin: 0; }
+.gym-check input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.gym-check span { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #87967c; border-radius: 9px; background: white; color: #65745c; font-size: 1.15rem; font-weight: 800; pointer-events: none; }
+.gym-check input:checked + span { background: #367416; border-color: #367416; color: white; }
+.gym-check input:focus-visible + span { outline: 3px solid #1a4800; outline-offset: 3px; }
+.gym-delete-set { padding: 0; min-height: 44px; border: 0; background: transparent; color: #67735e; font-size: 1.4rem; cursor: pointer; }
+.gym-delete-set:hover { color: var(--danger); }
+.gym-add-exercise { width: 100%; margin-top: 18px; border-style: dashed; min-height: 54px; }
+#gym-manual > .grid > .card { padding: 0; border: 0; box-shadow: none; }
+#tour-spotlight { position: fixed; z-index: 5000; pointer-events: none; border: 2px solid var(--primary); border-radius: 12px; box-shadow: 0 0 0 9999px #0b130bb8; }
+#tour-dialog { position: fixed; inset: auto; margin: 0; width: min(calc(100vw - 28px),420px); max-height: calc(100svh - 28px); padding: 24px; overflow: visible; border-color: #899b78; box-shadow: 0 14px 60px #0005; }
+#tour-dialog::backdrop { background: transparent; backdrop-filter: none; }
+#tour-dialog h2 { font-size: 1.35rem; line-height: 1.25; }
+#tour-dialog #tour-text { font-size: .9375rem; margin-block: 12px 20px; }
+#tour-count { font-size: .75rem; }
+#tour-pointer { position: absolute; top: -8px; width: 14px; height: 14px; transform: translateX(-50%) rotate(45deg); background: white; border-left: 1px solid #899b78; border-top: 1px solid #899b78; }
+#tour-pointer.points-down { top: auto; bottom: -8px; transform: translateX(-50%) rotate(225deg); }
+.tour-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tour-skip { background: transparent; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: .875rem; padding: 8px 0; }
+@media (max-width: 600px) {
+  .sport-grid { grid-template-columns: 1fr; gap: 14px; }
+  .sport-card { gap: 8px; }
+  .gym-exercise { padding: 16px 12px; }
+  .gym-table-head,.gym-set-row { grid-template-columns: 24px minmax(30px,.8fr) minmax(48px,1fr) minmax(48px,1fr) 38px 22px; gap: 4px; }
+  .gym-unloaded .gym-table-head,.gym-unloaded .gym-set-row { grid-template-columns: 24px minmax(30px,1fr) minmax(48px,1fr) 38px 22px; }
+  .gym-table-head { padding-inline: 4px; }
+  .gym-set-row { padding: 5px 3px; }
+  .gym-check { width: 38px; }
+  .gym-check span { width: 34px; height: 38px; }
+  .gym-previous { font-size: .75rem; }
+  .gym-summary .actions { width: 100%; }
+  .gym-summary .actions .btn { flex: 1; }
+  #tour-dialog { padding: 20px; overflow: auto; }
+  #tour-pointer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sport-card,.gym-set-row { transition: none; } }

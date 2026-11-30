@@ -108,6 +108,7 @@ function renderAccount(){
 }
 function cloudStatus(info){
   accountInfo=info;renderAccount();renderToday();
+  maybeStartTour();
 }
 async function accountCredentials(userId){
   if(!accountClient||accountUser?.id!==userId)return null;
@@ -130,6 +131,8 @@ async function switchAccount(session,event){
   if(readyToRender)$('main').inert=true;
   while(pendingWrites)await new Promise(resolve=>setTimeout(resolve,25));
   storageGeneration++;
+  stopTour();
+  resetGym();
   accountUser=user;accountInfo=null;accountError='';
   let next;
   try{

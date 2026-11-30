@@ -78,14 +78,18 @@ const sessionIdValid = id => typeof id==='string' && /^(free|event:[^\s]{1,120}|
 function cleanSet(item,registry=exerciseById){
   if(!item || !Object.hasOwn(registry,item.exercise))return null;
   const exercise=registry[item.exercise], unit=units[exercise.unit];
-  if(!bounded(item.amount,unit.min,1000)||(unit.step===1&&!Number.isInteger(item.amount)))return null;
-  return {id:String(item.id??uid()),exercise:exercise.id,amount:item.amount,session:sessionIdValid(item.session)?item.session:'free',
+  const validAmount=bounded(item.amount,unit.min,1000)&&(unit.step!==1||Number.isInteger(item.amount));
+  if(item.completed!==false&&!validAmount)return null;
+  return {id:String(item.id??uid()),exercise:exercise.id,amount:validAmount?item.amount:null,session:sessionIdValid(item.session)?item.session:'free',
     title:String(item.title??'').slice(0,90),
+    completed:item.completed!==false,blockId:String(item.blockId??item.exercise).slice(0,100),
+    blockOrder:bounded(item.blockOrder,0,1000)?item.blockOrder:0,setIndex:bounded(item.setIndex,0,1000)?item.setIndex:0,
+    target:String(item.target??'').slice(0,400),
     load:exercise.load&&bounded(item.load,0,1000)?item.load:null,rpe:bounded(item.rpe,1,10)?item.rpe:null,warmup:item.warmup===true};
 }
 function plannedFor(date){
   const i=delta(date,START), d=weekday(date);
-  if(i<0||i>=70)return {title:'Vrij logboek',exercises:[]};
+  if(i<0||i>=70)return {title:'Vrije invoer',exercises:[]};
   const scheduled=sessionForDate(date);
   const ids=scheduled.moves.flatMap(([name])=>name==='Nulmeting'?['standing','running','triple']:(exerciseByName[name]?[exerciseByName[name].id]:[]));
   if(i===65)ids.push('standing','running','triple');
@@ -219,7 +223,7 @@ const workoutDay = (day) => ![3,6].includes(weekday(day));
 const typeFor = matchingDayType;
 const setStatus = (id, text) => { $(id).textContent=text; };
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
-const emptyState = () => ({version:1,done:{},meals:{},tests:{},logs:{},recipes:[],products:{},body:[],profiles:[],program:null,blocks:{},events:{},checkins:{},wearables:{},recoveryDevice:null,sessionAdjustments:{},customExercises:{},freeTests:{},timeModes:{},goalsDefined:{},goals:JSON.parse(JSON.stringify(DEFAULT_GOALS))});
+const emptyState = () => ({version:1,done:{},meals:{},tests:{},logs:{},workouts:{},gymRoutines:{},tutorial:null,recipes:[],products:{},body:[],profiles:[],program:null,blocks:{},events:{},checkins:{},wearables:{},recoveryDevice:null,sessionAdjustments:{},customExercises:{},freeTests:{},timeModes:{},goalsDefined:{},goals:JSON.parse(JSON.stringify(DEFAULT_GOALS))});
 let state=emptyState();
 function validateState(data){
   if(!data || data.version!==1 || !Array.isArray(data.body) || !data.done || !data.meals || !data.goals || !data.tests) throw Error('Ongeldig back-upbestand.');
@@ -291,6 +295,15 @@ function validateState(data){
     if(sets.length||note||Object.keys(sessionNotes).length)safe.logs[date]={sets,note,sessionNotes};
   }
   if(Array.isArray(data.recipes))safe.recipes=data.recipes.map(cleanRecipe).filter(Boolean);
+  for(const [key,item] of Object.entries(data.workouts??{})){
+    const clean=cleanWorkout(item);
+    if(clean&&key===gymKey(clean.date,clean.session))safe.workouts[key]=clean;
+  }
+  for(const [id,item] of Object.entries(data.gymRoutines??{})){
+    const clean=cleanGymRoutine(item,registry);
+    if(clean&&id===clean.id)safe.gymRoutines[id]=clean;
+  }
+  if(data.tutorial?.version===1&&data.tutorial.done===true)safe.tutorial={version:1,done:true,completedAt:String(data.tutorial.completedAt??''),skipped:data.tutorial.skipped===true};
   for(const product of Object.values(data.products??{})){
     const clean=cleanProduct(product);
     if(clean)safe.products[clean.id]=clean;
@@ -349,8 +362,9 @@ function showTab(tab,updateURL=true){
   if(!$(tab)?.classList.contains('view'))return;
   if(updateURL&&location.hash!=='#'+tab)history.pushState(null,'','#'+tab);
   for(const view of all('section.view'))view.hidden=view.id!==tab;
-  const mobileMore=matchMedia('(max-width: 820px)').matches&&!['today','agenda','logbook','food'].includes(tab);
-  const navTab=mobileMore||['settings','account','privacy','terms'].includes(tab)?'more':tab;
+  const sportTab=['sport','training','library','about','recovery'].includes(tab);
+  const moreTab=['more','settings','account','privacy','terms'].includes(tab);
+  const navTab=sportTab||(moreTab&&matchMedia('(max-width: 820px)').matches)?'sport':moreTab?'more':tab;
   for(const button of all('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===navTab));
   if(readyToRender)renderActiveView(tab);
   window.scrollTo(0,0);
@@ -470,7 +484,7 @@ function renderActiveView(tab,fromSync=false){
     case 'today': renderToday(); break;
     case 'agenda': if(first)openEventForm(current); renderAgenda(); break;
     case 'training': if(first||!fromSync)setProgramDate(); renderTraining(); break;
-    case 'logbook': if(first)resetSetForm(); renderLog(first); break;
+    case 'logbook': if(first){resumeMyGym();resetSetForm();} renderLog(first); break;
     case 'food':
       if(first){resetFoodForm();resetRecipe();}
       renderFood();renderTargets(!fromSync);break;
@@ -1151,23 +1165,24 @@ function eventLogId(item){return 'event:'+item.id;}
 function programLogId(date){return 'program:'+START+':'+date;}
 function logOptions(date){
   const entry=state.logs[date];
-  const options=new Map([['free','Vrij logboek']]);
+  const options=new Map([['free','Vrije invoer']]);
   const program=programLogId(date), offset=delta(date,START);
   if(planOffset(date)!==null||(offset>=0&&offset<70&&logSession===program))options.set(program,plannedFor(date).title+' · Vertical Jump');
   for(const item of sortedEvents(date))options.set(eventLogId(item),item.title+(item.time?' · '+item.time:''));
   for(const item of entry?.sets??[])if(!options.has(item.session))options.set(item.session,item.title||'Eerdere sessie');
   for(const [id,item] of Object.entries(entry?.sessionNotes??{}))if(!options.has(id))options.set(id,item.title||'Eerdere sessie');
+  for(const workout of Object.values(state.workouts))if(workout.date===date&&!options.has(workout.session))options.set(workout.session,workout.title);
   return options;
 }
 function logSetup(){
-  const title=logOptions(logDate).get(logSession)??'Vrij logboek';
+  const title=logOptions(logDate).get(logSession)??'Vrije invoer';
   if(logSession===programLogId(logDate))return {title,exercises:plannedFor(logDate).exercises};
   const event=(state.events[logDate]??[]).find(item=>eventLogId(item)===logSession);
   const type={volleyball:'volleyball',match:'match',recovery:'recovery'};
   return {title,exercises:type[event?.kind]?[type[event.kind]]:[]};
 }
 function currentSets(){
-  return (state.logs[logDate]?.sets??[]).filter(set=>set.session===logSession);
+  return (state.logs[logDate]?.sets??[]).filter(set=>set.session===logSession&&set.completed!==false);
 }
 function currentNote(){
   const entry=state.logs[logDate];
@@ -1183,8 +1198,8 @@ function renderLog(loadNote=false){
   $('log-session').value=logSession;
   $('note-label').textContent=logSession==='free'?'Dagnotitie':'Sessienotitie';
   $('log-heading').textContent=planned.title;
-  $('log-description').textContent=fmtDate(logDate)+(planned.exercises.length?' · Tik op een oefening om ze te loggen.':' · Kies zelf een oefening.');
-  $('log-planned').innerHTML=planned.exercises.map(id=>'<button class="btn small" type="button" data-prefill="'+id+'">'+escapeHTML(exerciseById[id].name)+'</button>').join('');
+  $('log-description').textContent=fmtDate(logDate)+' · Vul je sets in en vink af wat je hebt uitgevoerd.';
+  $('log-planned').innerHTML='';
   $('log-test').innerHTML=logSession===programLogId(logDate)?recoveryPlanMarkup(logDate)+testMarkup(logDate):'';
   $('set-list').innerHTML=sets.map((set,i)=>
     '<div class="entry"><div><strong>'+escapeHTML(exerciseById[set.exercise].name)+'</strong><small>'+describeSet(set)+'</small></div>'+
@@ -1198,6 +1213,7 @@ function renderLog(loadNote=false){
   if(loadNote){
     setStatus('log-note-status','');
   }
+  renderMyGym(loadNote);
 }
 function selectLog(date,exercise,selected='free',focus=false){
   logDate=date;
@@ -1205,14 +1221,15 @@ function selectLog(date,exercise,selected='free',focus=false){
   showTab('logbook');
   renderLog(true);
   resetSetForm(exercise);
-  if(focus)focusInput(field(setForm,'amount'));
+  if(exercise){$('gym-manual').open=true;if(focus)focusInput(field(setForm,'amount'));}
+  else if(focus)focusInput(document.querySelector('#gym-exercises input')??$('gym-start-planned')??$('gym-new'));
 }
 function saveDayLog(entry){
   if(entry.sets.length||entry.note||Object.keys(entry.sessionNotes).length)state.logs[logDate]=entry;
   else delete state.logs[logDate];
 }
 function exerciseHistory(exercise){
-  const sets=Object.entries(state.logs).flatMap(([date,entry])=>entry.sets.filter(x=>x.exercise===exercise.id).map(x=>({...x,date})));
+  const sets=Object.entries(state.logs).flatMap(([date,entry])=>entry.sets.filter(x=>x.exercise===exercise.id&&x.completed!==false).map(x=>({...x,date})));
   if(['standing','running','triple'].includes(exercise.id)){
     for(const test of allJumpTests()){
       const amount=test[exercise.id];
@@ -1265,7 +1282,7 @@ function renderLibrary(){
     (history.length?'<p class="small muted">'+history.length+' gelogde '+(history.length===1?'set':'sets')+'</p><div class="set-list">'+history.slice(0,20).map(item=>
       '<div class="entry"><div><strong>'+describeSet(item)+'</strong><small>'+fmtDate(item.date)+(item.fromTest?' · test':'')+'</small></div>'+
       (item.fromTest?'<button type="button" class="btn small" data-open="about">Bekijk metingen</button>':'<button type="button" class="btn small" data-log-date="'+item.date+'" data-log-session="'+escapeHTML(item.session)+'">Open sessie</button>')+'</div>').join('')+'</div>'+
-      (history.length>20?'<p class="muted small">Laatste 20 sets getoond. Oudere sets staan in het daglogboek.</p>':''):'<p class="muted small">Voor deze oefening heb je nog geen sets gelogd.</p>');
+      (history.length>20?'<p class="muted small">Laatste 20 sets getoond. Oudere sets staan in My Gym.</p>':''):'<p class="muted small">Voor deze oefening heb je nog geen sets gelogd.</p>');
 }
 $('log-date').addEventListener('change',event=>{
   if(!isDate(event.target.value))return;
@@ -1319,7 +1336,7 @@ setForm.addEventListener('submit',event=>{
   const input=value(setForm,'amount').trim(), amount=/^\d+(?:[.,]\d{1,2})?$/.test(input)?Number(input.replace(',','.')):null;
   const index=editSet===null?-1:currentEntry.sets.findIndex(set=>set.id===editSet);
   if(editSet!==null&&index<0){setStatus('set-status','Deze set werd elders gewist. Annuleer de wijziging of bewaar een nieuwe set.');return;}
-  const set=cleanSet({id:editSet??uid(),exercise:value(setForm,'exercise'),amount,session:logSession,title:logSetup().title,
+  const set=cleanSet({...currentEntry.sets[index],id:editSet??uid(),completed:true,exercise:value(setForm,'exercise'),amount,session:logSession,title:logSetup().title,
     load:number(setForm,'load'),rpe:number(setForm,'rpe'),warmup:field(setForm,'warmup').checked});
   if(!set){setStatus('set-status','Vul een geldige waarde in. Reps zijn hele getallen. Tijd en afstand mogen decimalen bevatten.');return;}
   const updating=editSet!==null;
@@ -1351,6 +1368,7 @@ document.addEventListener('click',event=>{
   if(!data)return;
   if(data.logDate)selectLog(data.logDate,undefined,data.logSession??'free',data.logFocus!==undefined);
   if(data.prefill){
+    $('gym-manual').open=true;
     resetSetForm(data.prefill);
     field(setForm,'amount').focus();
   }
@@ -1363,6 +1381,7 @@ document.addEventListener('click',event=>{
     $('library-list').querySelector('[data-exercise="'+libraryChoice+'"]')?.focus();
   }
   if(data.editSet!==undefined){
+    $('gym-manual').open=true;
     const set=currentSets().find(entry=>entry.id===data.editSet);
     if(!set)return;
     editSet=set.id;
@@ -1736,6 +1755,7 @@ async function startApp(){
   performance.mark('athlete-hub-render-start');
   showTab(initialTab==='tests'?'about':$(initialTab)?.classList.contains('view')?initialTab:'today',false);
   finishAccountStartup();
+  maybeStartTour();
   performance.measure('athlete-hub-first-render','athlete-hub-render-start');
   window.addEventListener('hashchange',showLinkedTab);
   window.addEventListener('popstate',showLinkedTab);
@@ -1743,6 +1763,8 @@ async function startApp(){
   if(syncRequested)requestSync();
   performance.mark('athlete-hub-ready');
 }
+initGym();
+initTour();
 startApp();
 let installPrompt;
 const installedApp=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;

@@ -128,6 +128,9 @@ function recordsFromState(data) {
     values.forEach((value,index) => rows.push(storedListItem(collection,{...value},scope,index)));
   }
   if (data.program) rows.push(storeItem('meta','program',data.program));
+  for(const [key,value] of Object.entries(data.workouts??{}))rows.push(storeItem('meta','gym:'+key,value));
+  for(const [key,value] of Object.entries(data.gymRoutines??{}))rows.push(storeItem('meta','routine:'+key,value));
+  if(data.tutorial)rows.push(storeItem('meta','onboarding:v1',data.tutorial));
   for (const [start,block] of Object.entries({...data.blocks,[data.program?.start??LEGACY_START]:data})) {
     entries('done',block.done,start);
     entries('test',block.tests,start);
@@ -185,6 +188,9 @@ function stateFromRecords(rows) {
     }
     else if (collection==='meta'&&id==='program') data.program=value;
     else if (collection==='meta'&&id==='recoveryDevice') data.recoveryDevice=value;
+    else if (collection==='meta'&&id.startsWith('gym:')) data.workouts[id.slice(4)]=value;
+    else if (collection==='meta'&&id.startsWith('routine:')) data.gymRoutines[id.slice(8)]=value;
+    else if (collection==='meta'&&id==='onboarding:v1') data.tutorial=value;
   }
   const start=data.program?.start??LEGACY_START;
   if (data.blocks[start]) {

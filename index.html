@@ -15,8 +15,8 @@
 <a class="skip" href="#main">Naar inhoud</a>
 <header class="header"><div class="wrap header-row"><div class="brand"><img class="mark" src="./assets/logo-96.png" alt="" width="44" height="44"> ATHLETE HUB</div><button class="btn small install-action" type="button" data-install>Installeer Athlete Hub</button></div></header>
 <nav class="nav" aria-label="Hoofdnavigatie" hidden><div class="wrap">
-  <button type="button" data-tab="today" aria-pressed="true">Vandaag</button><button type="button" data-tab="agenda" aria-pressed="false">Agenda</button><button type="button" data-tab="logbook" aria-pressed="false">Logboek</button><button type="button" data-tab="food" aria-pressed="false">Voeding</button>
-  <button type="button" class="nav-secondary" data-tab="training" aria-pressed="false">Programma’s</button><button type="button" class="nav-secondary" data-tab="library" aria-pressed="false">Oefeningen</button><button type="button" class="nav-secondary" data-tab="about" aria-pressed="false">Over mij</button><button type="button" class="nav-secondary" data-tab="recovery" aria-pressed="false">Herstel</button><button type="button" data-tab="more" aria-pressed="false">Meer</button>
+  <button type="button" data-tab="today" aria-pressed="true">Vandaag</button><button type="button" data-tab="agenda" aria-pressed="false">Agenda</button><button type="button" data-tab="logbook" aria-pressed="false">My Gym</button><button type="button" data-tab="food" aria-pressed="false">Voeding</button>
+  <button type="button" data-tab="sport" aria-pressed="false">Mijn sport</button><button type="button" class="nav-secondary" data-tab="more" aria-pressed="false">Meer</button>
 </div></nav>
 <p id="startup-status" class="wrap muted small" role="status">Athlete Hub wordt geladen…</p>
 <main id="main" class="wrap" inert>
@@ -28,7 +28,7 @@
   <div class="grid"><article class="card" id="today-session"></article><div class="stack"><article class="card" id="today-food"></article><article class="card" id="today-progress"></article><article class="card" id="today-recovery"></article></div></div>
 </section>
 <section class="view" id="agenda" hidden>
-  <div><h2>Sportagenda</h2><p class="muted">Plan je eigen sessies en open het logboek van de dag. Je kunt meerdere sporten op dezelfde dag zetten.</p></div>
+  <div><h2>Sportagenda</h2><p class="muted">Plan je eigen sessies en open ze in My Gym. Je kunt meerdere sporten op dezelfde dag zetten.</p></div>
   <article class="card">
     <div class="row between"><h3 id="agenda-heading">Mijn week</h3><div class="actions"><button type="button" class="btn small" id="agenda-prev">Vorige week</button><button type="button" class="btn small" id="agenda-next">Volgende week</button></div></div>
     <div id="agenda-list" class="list"></div>
@@ -120,14 +120,21 @@
 </div>
 </section>
 <section class="view" id="logbook" hidden>
-  <div><h2>Trainingslogboek</h2><p class="muted section-intro">Noteer wat je effectief hebt gedaan. Je werksets worden automatisch meegenomen in je persoonlijke oefenrecords.</p></div>
+  <div class="row between"><div><p class="eyebrow">JOUW TRAININGSVLOER</p><h1>My Gym</h1><p class="muted section-intro">Je hele training op één plek. Vul je gewicht en herhalingen in, vink je set af en ga verder.</p></div><button class="btn primary" type="button" id="gym-new">Nieuwe fitnesssessie</button></div>
   <article class="card">
-    <div class="row between"><div><h3 id="log-heading">Logboek</h3><p class="muted small" id="log-description"></p></div><div class="fields log-context"><label>Datum<input id="log-date" type="date" required></label><label>Sessie<select id="log-session"></select></label></div></div>
+    <div class="row between"><div><h3 id="log-heading">My Gym</h3><p class="muted small" id="log-description"></p></div><div class="fields log-context"><label>Datum<input id="log-date" type="date" required></label><label>Sessie<select id="log-session"></select></label></div></div>
     <div class="actions log-planned" id="log-planned" aria-label="Geplande oefeningen"></div><div id="log-test"></div>
   </article>
-  <div class="grid log-main">
+  <div id="gym-start" class="card"></div>
+  <div id="gym-workout" hidden>
+    <article class="card gym-summary"><div class="row between"><div><p class="eyebrow" id="gym-session-state">ACTIEVE SESSIE</p><h3 id="gym-session-title"></h3><p class="small muted" id="gym-progress-text" aria-live="polite"></p></div><div class="actions"><button class="btn" id="gym-save-routine" type="button">Bewaar als routine</button><button class="btn primary" id="gym-finish" type="button">Training afronden</button></div></div><progress id="gym-progress" value="0" max="1" aria-label="Afgevinkte sets"></progress></article>
+    <div id="gym-exercises" class="stack"></div>
+    <button class="btn gym-add-exercise" id="gym-add-exercise" type="button">Oefening toevoegen</button>
+  </div>
+  <p class="status" id="gym-status" role="status"></p>
+  <article class="card"><form id="log-notes"><label><span id="note-label">Dagnotitie</span><textarea name="note" maxlength="1000" placeholder="Bijv. ondergrond, herstel of hoe je sprongen voelden"></textarea></label><button class="btn small form-actions" type="submit">Notitie bewaren</button><p id="log-note-status" class="status" role="status"></p></form></article>
+  <details class="card" id="gym-manual"><summary>Losse set toevoegen of eerdere invoer wijzigen</summary><div class="grid log-main spaced">
     <article class="card"><h3>Sets in deze sessie</h3><div id="set-list" class="set-list"></div>
-      <form id="log-notes"><label><span id="note-label">Dagnotitie</span><textarea name="note" maxlength="1000" placeholder="Bijv. ondergrond, herstel of hoe je sprongen voelden"></textarea></label><button class="btn small form-actions" type="submit">Notitie bewaren</button><p id="log-note-status" class="status" role="status"></p></form>
     </article>
     <article class="card"><h3 id="set-form-title">Set toevoegen</h3>
       <form id="set-form">
@@ -137,7 +144,17 @@
         <p class="status" id="set-status" role="status"></p>
       </form>
     </article>
+  </div></details>
+</section>
+<section class="view" id="sport" hidden>
+  <div><p class="eyebrow">BOUW AAN JE VOORTGANG</p><h1>Mijn sport</h1><p class="muted section-intro">Je plannen, oefeningen, persoonlijke ontwikkeling en herstel bij elkaar.</p></div>
+  <div class="sport-grid">
+    <button class="card sport-card" type="button" data-open="training"><span class="sport-symbol" aria-hidden="true">01</span><strong>Programma’s</strong><span>Kies je plan, doorloop de fases en bekijk de training van elke dag.</span><span class="sport-link">Bekijk je programma’s</span></button>
+    <button class="card sport-card" type="button" data-open="library"><span class="sport-symbol" aria-hidden="true">02</span><strong>Oefeningen</strong><span>Uitvoering, je geschiedenis, beste sets en geschatte 1RM.</span><span class="sport-link">Open de oefenbibliotheek</span></button>
+    <button class="card sport-card" type="button" data-open="about"><span class="sport-symbol" aria-hidden="true">03</span><strong>Over mij</strong><span>Je profiel, lichaamsmetingen en sprongresultaten doorheen de tijd.</span><span class="sport-link">Volg je ontwikkeling</span></button>
+    <button class="card sport-card" type="button" data-open="recovery"><span class="sport-symbol" aria-hidden="true">04</span><strong>Herstel</strong><span>Doe je check-in, voeg Polar-metingen toe en bekijk je hersteladvies.</span><span class="sport-link">Bekijk je herstel</span></button>
   </div>
+  <article class="card"><h3>Jouw app</h3><div class="actions"><button class="btn" type="button" data-open="account">Account en synchronisatie</button><button class="btn" type="button" data-open="settings">Instellingen</button><button class="btn" type="button" data-tour-start>Rondleiding starten</button><button class="btn" type="button" data-open="more">Meer en hulp</button></div></article>
 </section>
 <section class="view" id="library" hidden>
   <div><h2>Oefenbibliotheek</h2><p class="muted section-intro">Bekijk je beste set en geschiedenis per oefening. Houd bij elke oefening dezelfde uitvoering, kant en gewichtsnotatie aan.</p></div>
@@ -235,14 +252,14 @@
 <section class="view" id="more" hidden>
   <div><h2>Meer</h2></div>
   <div class="more-grid">
-    <button class="btn" type="button" data-open="training">Trainingsprogramma’s</button><button class="btn" type="button" data-open="library">Oefeningen en records</button>
-    <button class="btn" type="button" data-open="about">Over mij</button><button class="btn" type="button" data-open="recovery">Herstel</button>
+    <button class="btn" type="button" data-open="sport">Mijn sport</button><button class="btn" type="button" data-tour-start>Rondleiding opnieuw bekijken</button>
     <button class="btn" type="button" data-open="account">Account en synchronisatie</button><button class="btn" type="button" data-open="settings">Instellingen</button><button class="btn install-action" type="button" data-install>Installeer Athlete Hub</button>
     <button class="btn" type="button" data-open="privacy">Privacybeleid</button><button class="btn" type="button" data-open="terms">Gebruiksvoorwaarden</button>
   </div>
 </section>
 <section class="view" id="settings" hidden>
   <div><h2>Instellingen</h2></div>
+  <article class="card"><h3>Wegwijs in Athlete Hub</h3><p>Bekijk de korte uitleg over trainen, voeding en je gegevens op meerdere toestellen.</p><button class="btn" type="button" data-tour-start>Rondleiding starten</button></article>
   <article class="card"><h3>Account en synchronisatie</h3><p id="account-short-status"></p><button class="btn" type="button" data-open="account">Account openen</button></article>
   <article class="card" id="data-tools"><h3>Gegevens op dit toestel</h3>
     <p>Je gegevens worden in je online account en de lokale cache van dat account bewaard. Een JSON-back-up kun je downloaden of terugzetten. Een import wordt ook naar je andere toestellen gesynchroniseerd.</p>
@@ -339,6 +356,8 @@
 <script src="./products.js" defer></script>
 <script src="./recovery.js" defer></script>
 <script src="./accounts.js" defer></script>
+<script src="./gym.js" defer></script>
+<script src="./tour.js" defer></script>
 <script src="./app.js" defer></script>
 </body>
 </html>
