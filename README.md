@@ -1,5 +1,7 @@
 # Athlete Hub
 
+De publieke lancering wordt voorbereid. Zie [LAUNCH.md](LAUNCH.md) voor wat al werkt en welke privacy-, inhouds- en productiecontroles nog verplicht openstaan. De [openbare productuitleg](ontdek.html) gebruikt uitsluitend fictieve voorbeelden.
+
 Athlete Hub is een mobiele sportagenda en trainingslogboek voor sporters. Plan sessies, houd sets en persoonlijke records bij, en volg voeding, herstel en sprongtests. Het optionele tienwekenprogramma **Vertical Jump** is gericht op sprongkracht voor volleybal.
 
 **[Open de live webapp](https://cdb5.github.io/athlete-hub/)**
@@ -7,6 +9,10 @@ Athlete Hub is een mobiele sportagenda en trainingslogboek voor sporters. Plan s
 ![Dashboard van Athlete Hub met een geplande sessie en snelle invoer](screenshots/athlete-hub.jpg)
 
 ## Gebruiken
+
+- **Voeding → Je aanpak en doelen** heeft drie modi: alleen registreren, eigen doelen en een persoonlijke schatting per dag. Voor die schatting bewaart iedere gebruiker een eigen profiel. Gewicht, lengte, leeftijd, dagelijkse activiteit en optioneel vetpercentage worden gebruikt volgens de gekozen formule. Per agendasessie bevestig je actieve minuten en MET-intensiteit; ontbrekende sportgegevens geven geen stilzwijgend laag doel. De weekweergave toont aannames, macro’s en een gevoeligheidsband. De rekenhulp ondersteunt 19–59 jaar en berekent geen afvaldieet. Bestaande, expliciet ingestelde doelen worden niet vervangen totdat je zelf een andere modus kiest.
+- **Herstel** vraagt afzonderlijk naar pijn en ziekte. Deze antwoorden hebben voorrang op goede slaapscores. Zonder ingevulde gezondheidsvragen kan de app geen normaal standaardadvies tonen. Vrije notities worden niet medisch geïnterpreteerd.
+- **Account** heeft een aparte optie om af te melden en de lokale accountcache te wissen. Wachtende wijzigingen of conflicten blokkeren dit om dataverlies te voorkomen. Definitieve accountverwijdering is een andere actie, met opnieuw je wachtwoord en een aparte [serverfunctie die de projectbeheerder moet deployen](supabase/README.md#extra-functie-voor-definitieve-accountverwijdering).
 
 - Open op je telefoon en kies **Installeer Athlete Hub** voor de stappen op jouw toestel.
 - Na aanmelden of opnieuw laden opent de app op **Vandaag**, ook wanneer je vorige bezoek eindigde op een ander sportonderdeel. Vandaag toont uitsluitend je sessies van vandaag. Na afronden blijft **Sessie van vandaag voltooid** zichtbaar; bij meerdere sessies zie je hoeveel er al klaar zijn. Toekomstige sessies staan in Agenda. In My Gym krijgt een afgeronde sessie een groen vlak met **Training voltooid** en een knop om Vandaag te bekijken of de training te heropenen.
@@ -24,5 +30,7 @@ Athlete Hub is een mobiele sportagenda en trainingslogboek voor sporters. Plan s
 - Meld bugs of suggesties via [GitHub Issues](https://github.com/CDB5/athlete-hub/issues). Houd persoonlijke gegevens en back-ups privé.
 
 ## Publiceren
+
+De tests staan nu in de repository. [tests/README.md](tests/README.md) beschrijft één herhaalbaar commando en de beperkingen. GitHub Actions draait de suite met vastgepinde acties en dependencies. `npm ci` is voor de ontwikkeltests; de app blijft een statische site zonder buildstap. Controleer na je eigen push de **Athlete Hub quality**-workflow. Dit is nog geen controle van je echte Supabase-policies of een professionele goedkeuring van de inhoud.
 
 GitHub Pages serveert de hoofdmap van `main`. De app gebruikt relatieve bestandspaden zodat ze ook onder `/athlete-hub/` werkt. De service worker bewaart HTML, CSS, JavaScript en pictogrammen voor offline heropenen. Accountregistratie, aanmelden en online synchronisatie vereisen internet; bestaande accountgegevens en nog te verzenden wijzigingen hebben een lokale cache. Barcodezoekopdrachten en de eerste download van OCR-bestanden vereisen internet. Zet uitsluitend een publieke Supabase-URL en publishable key in `cloud-config.js`.

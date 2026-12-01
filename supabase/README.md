@@ -44,6 +44,14 @@ Een origin bevat een protocol, host en eventueel poort, geen pad zoals `/athlete
 
 ## 5. Website koppelen
 
+### Extra functie voor definitieve accountverwijdering
+
+De update bevat [functions/delete-account/index.ts](functions/delete-account/index.ts). Maak in **Edge Functions** een functie met de exacte naam `delete-account`, plak dit volledige bestand en deploy het. Zet **Verify JWT** voor deze functie uit: de code controleert het gebruikers-JWT zelf via Supabase Auth, de huidige identiteit en opnieuw het wachtwoord. De serverkeys blijven uitsluitend in de functieomgeving. Gebruik dezelfde `ALLOWED_ORIGINS` als bij `username-login`. De bestaande SQL bevat de benodigde rate-limitfunctie en `on delete cascade`; voer de eerste migratie niet opnieuw uit.
+
+Test eerst met een wegwerpaccount: **Account → Account definitief verwijderen**, wachtwoord bevestigen en `VERWIJDER` typen. Controleer daarna in Auth en de applicatietabellen dat alleen dit testaccount weg is. Zonder gedeployde functie meldt de app dat verwijdering niet beschikbaar is en bevestigt ze geen verwijdering. De lokale tests gebruiken uitsluitend mocks en PostgreSQL/PGlite; er is vanuit Codex geen echt account verwijderd.
+
+De functie verwijdert de Auth-gebruiker hard, wat de apprecords via foreign keys verwijdert. Gegevens in gedownloade bestanden en caches op andere offline toestellen kunnen niet door een webserver worden gewist. Het beleid voor providerback-ups en hun bewaartermijnen moet vóór publieke uitrol definitief worden vastgesteld. [Supabase over gebruikers en verwijderen](https://supabase.com/docs/guides/auth/managing-user-data).
+
 Open in het project de **Connect**-dialoog of **Settings → API Keys**. Neem de project-URL en de **publishable key** (`sb_publishable_...`) over in `cloud-config.js`:
 
 ```javascript

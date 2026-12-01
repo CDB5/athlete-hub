@@ -126,8 +126,8 @@ function cleanEvent(item){
 function cleanCheck(item){
   if(!item)return null;
   const score=n=>Number.isInteger(n)&&bounded(n,1,5)?n:null;
-  const clean={sleep:bounded(item.sleep,0,24)?item.sleep:null,quality:score(item.quality),energy:score(item.energy),legs:score(item.legs),note:String(item.note??'').slice(0,400)};
-  return clean.sleep!==null||clean.quality!==null||clean.energy!==null||clean.legs!==null||clean.note?clean:null;
+  const clean={sleep:bounded(item.sleep,0,24)?item.sleep:null,quality:score(item.quality),energy:score(item.energy),legs:score(item.legs),pain:['none','pain','urgent'].includes(item.pain)?item.pain:'',illness:['none','mild','fever','urgent'].includes(item.illness)?item.illness:'',note:String(item.note??'').slice(0,400)};
+  return clean.sleep!==null||clean.quality!==null||clean.energy!==null||clean.legs!==null||clean.pain||clean.illness||clean.note?clean:null;
 }
 function cleanCustomExercise(item){
   if(!item||!/^custom-[a-z0-9-]+$/.test(item.id)||typeof item.name!=='string'||!item.name.trim()||
@@ -223,11 +223,14 @@ const workoutDay = (day) => ![3,6].includes(weekday(day));
 const typeFor = matchingDayType;
 const setStatus = (id, text) => { $(id).textContent=text; };
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
-const emptyState = () => ({version:1,done:{},meals:{},tests:{},logs:{},workouts:{},gymRoutines:{},tutorial:null,recipes:[],products:{},body:[],profiles:[],program:null,blocks:{},events:{},checkins:{},wearables:{},recoveryDevice:null,sessionAdjustments:{},customExercises:{},freeTests:{},timeModes:{},goalsDefined:{},goals:JSON.parse(JSON.stringify(DEFAULT_GOALS))});
+const emptyState = () => ({version:1,done:{},meals:{},tests:{},logs:{},workouts:{},nutritionProfile:null,nutritionActivities:{},gymRoutines:{},tutorial:null,recipes:[],products:{},body:[],profiles:[],program:null,blocks:{},events:{},checkins:{},wearables:{},recoveryDevice:null,sessionAdjustments:{},customExercises:{},freeTests:{},timeModes:{},goalsDefined:{},goals:JSON.parse(JSON.stringify(DEFAULT_GOALS))});
 let state=emptyState();
 function validateState(data){
   if(!data || data.version!==1 || !Array.isArray(data.body) || !data.done || !data.meals || !data.goals || !data.tests) throw Error('Ongeldig back-upbestand.');
   const safe=emptyState(), valid=(n,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
+  if(['log','own','estimated'].includes(data.nutritionMode))safe.nutritionMode=data.nutritionMode;
+  safe.nutritionProfile=cleanNutritionProfile(data.nutritionProfile);
+  for(const [key,item] of Object.entries(data.nutritionActivities??{})){const clean=cleanNutritionActivity(item);if(clean&&key===nutritionActivityKey(clean.date,clean.session))safe.nutritionActivities[key]=clean;}
   const hasProgram=monday(data.program?.start);
   const oldBackup=!Object.hasOwn(data,'program')&&(Object.keys(data.done).length>0||Object.keys(data.tests).length>0);
   if(hasProgram||oldBackup)safe.program={start:hasProgram?data.program.start:LEGACY_START,enabled:oldBackup||data.program.enabled===true};
@@ -465,9 +468,9 @@ function renderToday(){
     '<button type="button" class="btn" data-recovery-date="'+current+'" data-recovery-focus>Check-in</button>';
   const todayProgram=offset===null?'':'<div class="entry"><div><strong>'+escapeHTML(session(Math.floor(offset/7),weekday(current)).title)+'</strong><small>Vertical Jump'+(state.done[current]?' · ✓ voltooid':'')+'</small></div><button class="btn small" type="button" data-jump="'+current+'">Bekijk sessie</button></div>';
   $('today-session').innerHTML='<h3>Sportagenda vandaag</h3>'+(items.length||todayProgram?'<div class="list">'+todayProgram+(offset===null?'':testMarkup(current))+items.map(item=>agendaRow(current,item,false)).join('')+'</div>':'<p class="muted small">Er staat vandaag geen sessie in je agenda.</p>');
-  const goalLabel=state.goalsDefined[kind]?'Jouw doel':'Startdoel · afstemmen op je herstel';
+  const activeGoal=activeGoalFor(current),goalLabel=activeGoal?(nutritionMode()==='estimated'?'Persoonlijke schatting':'Jouw ingestelde doel'):'Registreren zonder doelen';
   $('today-food').innerHTML='<p class="eyebrow">VOEDING VANDAAG · '+KIND_NAMES[kind]+'</p>'+
-    '<div class="row between"><div><div class="stat">'+num(totals.kcal,0)+' <small> / '+num(g.kcal,0)+' kcal</small></div><div class="small muted">'+num(totals.p)+' / '+num(g.p)+' g eiwit · '+goalLabel+'</div></div>'+
+    '<div class="row between"><div><div class="stat">'+num(totals.kcal,0)+' <small>'+(activeGoal?' / '+num(activeGoal.kcal,0):'')+' kcal</small></div><div class="small muted">'+num(totals.p)+(activeGoal?' / '+num(activeGoal.p):'')+' g eiwit · '+goalLabel+'</div></div>'+
     '<button class="btn small" type="button" data-adjust-goal="'+kind+'">Doel aanpassen</button></div>';
   const monday=weekMonday(current), logged=DAYS.filter((_,index)=>state.logs[plusDay(monday,index)]).length;
   const lastJump=allJumpTests().find(test=>test.running!=null)?.running;
@@ -573,22 +576,22 @@ $('profile-import').addEventListener('change',async event=>{
   finally{event.target.value='';}
 });
 $('apply-athlete-goals').addEventListener('click',()=>{
-  const changes=[];
+  const changes=[storeItem('meta','nutritionMode','own')];state.nutritionMode='own';
   for(const [kind,goal] of Object.entries(DEFAULT_GOALS)){
     state.goals[kind]={...goal};
     state.goalsDefined[kind]=true;
     changes.push(storeItem('goal',kind,goal));
   }
-  saveStatus('nutrition-status','Startdoelen toegepast. Stem verder af op je gewichtstrend en herstel.',...changes);
+  saveStatus('nutrition-status','Voorbeeldwaarden overgenomen als eigen doelen. Dit is geen persoonlijke berekening.',...changes);
   renderTargets();renderFood();renderToday();
 });
 function entryMacros(t){return labelFor('kcal',t.kcal)+' · E '+num(t.p)+' · K '+num(t.c)+' · V '+num(t.f)+' g';}
 function renderFood(){
   if($('food').hidden)return;
   $('food-date').value=foodDay;
-  const t=totalsFor(foodDay), g=goalFor(foodDay);
+  const t=totalsFor(foodDay), g=activeGoalFor(foodDay);
   $('food-totals').innerHTML='<span class="pill">'+KIND_NAMES[typeFor(foodDay)]+'</span>'+
-    totalsKeys.map(k=>'<div class="meter"><div class="row between"><strong>'+totalLabels[k]+'</strong><span>'+num(t[k],k==='kcal'?0:1)+' / '+labelFor(k,g[k])+'</span></div><progress aria-label="'+totalLabels[k]+'" max="'+(g[k]||1)+'" value="'+Math.min(t[k],g[k])+'"></progress></div>').join('');
+    totalsKeys.map(k=>'<div class="meter"><div class="row between"><strong>'+totalLabels[k]+'</strong><span>'+num(t[k],k==='kcal'?0:1)+(g?' / '+labelFor(k,g[k]):k==='kcal'?' kcal':' g')+'</span></div>'+(g?'<progress aria-label="'+totalLabels[k]+'" max="'+(g[k]||1)+'" value="'+Math.min(t[k],g[k])+'"></progress>':'')+'</div>').join('');
   const entries=state.meals[foodDay]??[];
   $('food-entries').innerHTML=entries.map(entry=>'<div class="entry"><div><strong>'+escapeHTML(entry.name)+'</strong><small>'+num(entry.amount)+' g/ml · '+entryMacros(calculate(entry))+'</small>'+
     (entry.source?'<small>'+escapeHTML(entry.source)+'</small>':'')+'</div><div class="actions"><button class="btn small" type="button" data-entry-edit="'+escapeHTML(entry.id)+'" aria-label="Wijzig '+escapeHTML(entry.name)+'">Wijzig</button><button class="btn small danger" type="button" data-entry-delete="'+escapeHTML(entry.id)+'" aria-label="Verwijder '+escapeHTML(entry.name)+'">×</button></div></div>').join('') ||
@@ -596,17 +599,19 @@ function renderFood(){
   renderFoodWeek();
   renderRecipes();
   renderProducts();
+  renderNutritionCalculator();
 }
 function renderFoodWeek(){
   if($('food').hidden)return;
+  renderNutritionCalculator();
   const days=DAYS.map((name,i)=>({name,key:plusDay(foodWeek,i)}));
   const total={kcal:0,p:0,c:0,f:0};
   let logged=0;
   const rows=days.map(({name,key})=>{
-    const dayTotal=totalsFor(key), g=goalFor(key), hasEntries=(state.meals[key]??[]).length>0;
+    const dayTotal=totalsFor(key), g=activeGoalFor(key), hasEntries=(state.meals[key]??[]).length>0;
     if(hasEntries){logged++; for(const k of totalsKeys)total[k]+=dayTotal[k];}
     return '<tr><th scope="row"><button class="btn small" type="button" data-food-date="'+key+'">'+name.slice(0,2)+' '+utc(key).getUTCDate()+'/'+(utc(key).getUTCMonth()+1)+'</button></th>'+
-      totalsKeys.map(k=>'<td>'+(hasEntries?num(dayTotal[k],k==='kcal'?0:1):'—')+' / '+num(g[k])+'</td>').join('')+'</tr>';
+      totalsKeys.map(k=>'<td>'+(hasEntries?num(dayTotal[k],k==='kcal'?0:1):'—')+(g?' / '+num(g[k]):'')+'</td>').join('')+'</tr>';
   }).join('');
   $('nutrition-week').innerHTML='<p class="muted small">'+fmtDate(foodWeek)+' – '+fmtDate(plusDay(foodWeek,6))+' · '+logged+'/7 dagen gelogd</p><table><thead><tr><th>Dag</th><th>kcal</th><th>Eiwit (g)</th><th>Koolh. (g)</th><th>Vet (g)</th></tr></thead><tbody>'+rows+
     '<tr><th scope="row">Week totaal</th>'+totalsKeys.map(k=>'<td>'+num(total[k],k==='kcal'?0:1)+'</td>').join('')+'</tr><tr><th scope="row">Gem. gelogde dagen</th>'+
@@ -614,13 +619,15 @@ function renderFoodWeek(){
 }
 function renderTargets(updateForm=true){
   if($('food').hidden)return;
+  renderNutritionCalculator(updateForm);
   $('goal-table').innerHTML='<table><thead><tr><th>Dagtype</th><th>kcal</th><th>Eiwit</th><th>Koolh.</th><th>Vet</th></tr></thead><tbody>'+
-    Object.entries(state.goals).map(([kind,g])=>'<tr><th scope="row">'+KIND_NAMES[kind]+'</th><td>'+num(energy(g))+'</td><td>'+num(g.p)+' g</td><td>'+num(g.c)+' g</td><td>'+num(g.f)+' g</td></tr>').join('')+'</tbody></table>';
+    Object.entries(state.goals).map(([kind,g])=>'<tr><th scope="row">'+KIND_NAMES[kind]+'</th>'+(nutritionMode()==='own'&&state.goalsDefined[kind]?'<td>'+num(energy(g))+'</td><td>'+num(g.p)+' g</td><td>'+num(g.c)+' g</td><td>'+num(g.f)+' g</td>':'<td colspan="4">Geen actief eigen doel</td>')+'</tr>').join('')+'</tbody></table>';
   const g=state.goals[$('goal-kind').value];
-  if(updateForm)for(const k of ['p','c','f'])field(goalsForm,k).value=g[k];
+  if(updateForm)for(const k of ['p','c','f'])field(goalsForm,k).value=state.goalsDefined[$('goal-kind').value]?g[k]:'';
   const latest=[...state.body].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];
-  $('nutrition-weight-context').textContent=latest?'Bij je laatste meting van '+num(latest.weight)+' kg is 160 g eiwit '+num(160/latest.weight,2)+' g/kg. Gebruik je ochtendgewichtstrend voor verdere bijsturing.':
-    'Je laatste lichaamsmeting onder Over mij geeft extra context bij de doelen.';
+  const selectedGoal=nutritionMode()==='log'?null:nutritionMode()==='estimated'?activeGoalFor(foodDay):state.goalsDefined[$('goal-kind').value]?g:null;
+  const contextWeight=nutritionMode()==='estimated'?state.nutritionProfile?.weight:latest?.weight;
+  $('nutrition-weight-context').textContent=contextWeight&&selectedGoal?'Bij '+(nutritionMode()==='estimated'?'het gewicht uit je rekenprofiel':'de laatste lichaamsmeting')+' van '+num(contextWeight)+' kg is '+num(selectedGoal.p)+' g eiwit '+num(selectedGoal.p/contextWeight,2)+' g/kg. Controleer of dit gewicht nog actueel is.':'Zonder persoonlijk rekenprofiel of eigen doel wordt geen voedingsbehoefte verondersteld.';
 }
 function renderBody(){
   if($('about').hidden)return;
@@ -689,6 +696,7 @@ function foodMode(mode){
 }
 function setFoodFields(entry){
   for(const k of ['name','amount','basis',...totalsKeys])field(foodForm,k).value=entry[k]??(k==='basis'?'100':'');
+  field(foodForm,'unit').value=entry.unit==='ml'?'ml':'g';field(foodForm,'preparation').value=Object.hasOwn(PREPARATIONS,entry.preparation)?entry.preparation:'unknown';
   sourceLabel=entry.source??'';
   setFoodProductContext(entry);
   $('personal-product').value=entry.savedProductId??'';
@@ -705,6 +713,7 @@ function resetFoodForm(){
   sourceLabel='';
   foodProductContext={};
   foodForm.reset();
+  setStatus('food-plausibility','');
   $('edit-cancel').hidden=true;
   $('food-submit').textContent='Toevoegen aan dag';
   foodPreview();
@@ -727,8 +736,9 @@ foodForm.addEventListener('submit',event=>{
   event.preventDefault();
   const name=value(foodForm,'name').trim();
   if(!name){setStatus('food-status','Geef het product een naam.');return;}
-  const item={id:editing??uid(),name,amount:number(foodForm,'amount'),basis:value(foodForm,'basis')==='portion'?'portion':100,
+  const item={id:editing??uid(),name,unit:value(foodForm,'unit'),preparation:value(foodForm,'preparation'),amount:number(foodForm,'amount'),basis:value(foodForm,'basis')==='portion'?'portion':100,
     ...Object.fromEntries(totalsKeys.map(k=>[k,number(foodForm,k)])),source:sourceLabel||((!$('mode-photo').hidden&&photoURL)?'Portieschatting bij foto':'Handmatig')};
+  if(nutritionFeedback('food-plausibility',item).errors.length)return;
   const items=state.meals[foodDay]??=[];
   const previous=editing?items.find(x=>x.id===editing):null;
   if(editing&&!previous){setStatus('food-status','Deze invoer werd elders gewist. Annuleer de wijziging of voeg een nieuwe portie toe.');return;}
@@ -749,11 +759,11 @@ $('next-food-week').addEventListener('click',()=>{foodWeek=plusDay(foodWeek,7);r
 goalsForm.addEventListener('submit',event=>{
   event.preventDefault();
   const g=Object.fromEntries(['p','c','f'].map(k=>[k,number(goalsForm,k)]));
-  if(energy(g)<=0){setStatus('goal-status','Vul een doel groter dan nul in.');return;}
+  if(!bounded(g.p,0,450)||!bounded(g.c,0,1000)||!bounded(g.f,0,350)||energy(g)<=0){setStatus('goal-status','Vul geldige, niet-negatieve doelen in.');return;}
   const kind=$('goal-kind').value;
   state.goals[kind]=g;
   state.goalsDefined[kind]=true;
-  saveStatus('goal-status','Macrodoelen bijgewerkt.',storeItem('goal',kind,g));renderTargets();renderFood();renderToday();
+  state.nutritionMode='own';saveStatus('goal-status','Eigen macrodoelen bijgewerkt.',storeItem('goal',kind,g),storeItem('meta','nutritionMode','own'));renderTargets();renderFood();renderToday();
 });
 $('goal-kind').addEventListener('change',renderTargets);
 let editingBody=null;
@@ -1028,7 +1038,7 @@ function cleanFoodItem(x){
     !bounded(x.amount,.1,10000)||![100,'portion'].includes(x.basis)||!bounded(x.kcal,0,30000)||
     ![x.p,x.c,x.f].every(n=>bounded(n,0,10000)))return null;
   const {id,name,amount,basis,kcal,p,c,f,source}=x;
-  return {id,name,amount,basis,kcal,p,c,f,source:String(source??'').slice(0,120)};
+  return {id,name,amount,basis,kcal,p,c,f,unit:x.unit==='ml'?'ml':'g',preparation:Object.hasOwn(PREPARATIONS,x.preparation)?x.preparation:'unknown',source:String(source??'').slice(0,120)};
 }
 function cleanRecipe(recipe){
   if(!recipe||typeof recipe.id!=='string'||typeof recipe.name!=='string'||!recipe.name.trim()||
@@ -1660,7 +1670,7 @@ function checkinLabel(item){
 function loadCheckin(date){
   const currentCheck=state.checkins[date];
   field(recoveryForm,'date').value=date;
-  for(const key of ['sleep','quality','energy','legs','note'])field(recoveryForm,key).value=currentCheck?.[key]??'';
+  for(const key of ['sleep','quality','energy','legs','pain','illness','note'])field(recoveryForm,key).value=currentCheck?.[key]??'';
   loadWearableFields(date);
   $('recovery-delete').hidden=!currentCheck&&!state.wearables[date];
   setStatus('recovery-status','');
@@ -1682,7 +1692,7 @@ function renderRecovery(){
 field(recoveryForm,'date').addEventListener('change',()=>{const date=value(recoveryForm,'date');if(isDate(date))loadCheckin(date);});
 recoveryForm.addEventListener('submit',event=>{
   event.preventDefault();
-  const date=value(recoveryForm,'date'), item=cleanCheck({sleep:number(recoveryForm,'sleep'),quality:number(recoveryForm,'quality'),energy:number(recoveryForm,'energy'),legs:number(recoveryForm,'legs'),note:value(recoveryForm,'note').trim()});
+  const date=value(recoveryForm,'date'), item=cleanCheck({sleep:number(recoveryForm,'sleep'),quality:number(recoveryForm,'quality'),energy:number(recoveryForm,'energy'),legs:number(recoveryForm,'legs'),pain:value(recoveryForm,'pain'),illness:value(recoveryForm,'illness'),note:value(recoveryForm,'note').trim()});
   const watch=readWearableFields();
   if(!isDate(date)||(!item&&!watch)){setStatus('recovery-status','Vul minstens één waarde of een notitie in.');return;}
   const changes=[];
@@ -1735,6 +1745,7 @@ exerciseForm.addEventListener('submit',event=>{
 });
 field(exerciseForm,'type').innerHTML=Object.entries(CUSTOM_UNITS).map(([key,name])=>'<option value="'+key+'">'+name+'</option>').join('');
 initProducts();
+initNutrition();
 initRecovery();
 initAccountControls();
 const showLinkedTab=()=>{const tab=location.hash.slice(1);if(tab!=='main')showTab(tab||'today',false);};

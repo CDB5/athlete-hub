@@ -16,10 +16,11 @@ function cleanProduct(product) {
   const barcode=String(product.barcode??'').trim();
   if (!validBarcode(barcode) || !bounded(product.kcal,0,30000) ||
       ![product.p,product.c,product.f].every(n=>bounded(n,0,10000))) return null;
+  if(nutritionCheck({...product,basis:100}).errors.length)return null;
   return {
     id:product.id,name:product.name.trim(),brand:String(product.brand??'').trim().slice(0,80),
     shop:String(product.shop??'').trim().slice(0,100),barcode,unit:product.unit,status:product.status,
-    kcal:product.kcal,p:product.p,c:product.c,f:product.f,source:String(product.source??'Handmatig').slice(0,120),
+    kcal:product.kcal,p:product.p,c:product.c,f:product.f,preparation:Object.hasOwn(PREPARATIONS,product.preparation)?product.preparation:'unknown',source:String(product.source??'Handmatig').slice(0,120),
   };
 }
 
@@ -62,8 +63,8 @@ function resetProductEditor() {
 function openProductEditor(product) {
   resetProductEditor();
   editingProduct=product?.id??null;
-  if (product) for (const name of ['name','brand','barcode','unit','shop','status','kcal','p','c','f']) {
-    field(productForm,name).value=product[name]??'';
+  if (product) for (const name of ['name','brand','barcode','unit','shop','status','kcal','p','c','f','preparation']) {
+    field(productForm,name).value=product[name]??(name==='preparation'?'unknown':'');
   }
   productForm.dataset.source=product?.source??'Handmatig';
   $('product-save').textContent=editingProduct?'Wijziging bewaren':'Product bewaren';
@@ -109,7 +110,7 @@ function saveFoodAsProduct() {
   const saved=state.products[foodProductContext.id] ??
     Object.values(state.products).find(product=>foodProductContext.barcode && product.barcode===foodProductContext.barcode);
   openProductEditor({
-    ...foodProductContext,id:saved?.id,brand:foodProductContext.brand||saved?.brand,
+    ...foodProductContext,unit:value(foodForm,'unit'),preparation:value(foodForm,'preparation'),id:saved?.id,brand:foodProductContext.brand||saved?.brand,
     shop:foodProductContext.shop||saved?.shop,status:saved?.status??'regular',
     name,...macros,source:sourceLabel||'Handmatig',
   });
@@ -146,11 +147,12 @@ function initProducts() {
       return;
     }
     const product=cleanProduct({
-      id:editingProduct??uid(),...Object.fromEntries(['name','brand','barcode','unit','shop','status'].map(key=>[key,value(productForm,key)])),
+      id:editingProduct??uid(),...Object.fromEntries(['name','brand','barcode','unit','shop','status','preparation'].map(key=>[key,value(productForm,key)])),
       ...Object.fromEntries(totalsKeys.map(key=>[key,number(productForm,key)])),
       source:productForm.dataset.source||'Handmatig',
     });
-    if (!product) {setStatus('product-status','Controleer de naam, barcode en voedingswaarden.');return;}
+    if (!product) {setStatus('product-status','Controleer naam, barcode en voedingswaarden. Onmogelijke waarden per 100 g of ml worden niet opgeslagen.');$('product-status').classList.add('error');return;}
+    $('product-status').classList.remove('error');
     state.products[product.id]=product;
     resetProductEditor();
     $('product-editor').open=false;

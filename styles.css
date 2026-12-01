@@ -537,3 +537,16 @@ footer { width: calc(100% - var(--sidebar)); margin-left: var(--sidebar); border
   .gym-summary.is-finished .actions { width: 100%; }
   .gym-summary.is-finished .actions .btn { flex: 1 1 145px; }
 }
+
+.status.warning { color: #684908; background: #fff6db; border: 1px solid #d5b875; padding: 12px; border-radius: 8px; }
+.nutrition-day { margin-top: 12px; }
+.nutrition-activity-form { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.nutrition-activity-form h4 { margin-bottom: 12px; overflow-wrap: anywhere; }
+.recovery-advice.hold,.recovery-advice.urgent { border-color: #ba7474; background: #fff1ed; }
+.recovery-pill.hold,.recovery-pill.urgent { color: #8c2424; background: #ffe2dc; border-color: #c97d76; }
+.public-product { --sidebar: 0px; }
+.public-product main { padding-top: 32px; }
+.product-hero h1 { max-width: 760px; }
+.demo-set { display: flex; justify-content: space-between; gap: 12px; padding: 14px; margin-block: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.demo-set.is-done { background: #e3f4d6; border-color: #9bc786; }
+@media (max-width: 600px) { #nutrition-profile-form .fields { grid-template-columns: minmax(0,1fr); } .demo-set { flex-wrap: wrap; } }

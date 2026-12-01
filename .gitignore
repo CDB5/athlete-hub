@@ -1,9 +1,8 @@
-# Publieke configuratie staat in cloud-config.js. Geheimen horen niet in Git.
+node_modules/
+__pycache__/
+*.pyc
+tests/*.png
+tests/*.jpg
 .env
 .env.*
 !.env.example
-supabase/.temp/
-supabase/.branches/
-supabase/functions/.env
-supabase/functions/.env.*
-*.log

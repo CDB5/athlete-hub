@@ -128,6 +128,9 @@ function recordsFromState(data) {
     values.forEach((value,index) => rows.push(storedListItem(collection,{...value},scope,index)));
   }
   if (data.program) rows.push(storeItem('meta','program',data.program));
+  if(data.nutritionMode)rows.push(storeItem('meta','nutritionMode',data.nutritionMode));
+  if(data.nutritionProfile)rows.push(storeItem('meta','nutritionProfile',data.nutritionProfile));
+  for(const [key,value] of Object.entries(data.nutritionActivities??{}))rows.push(storeItem('meta','nutritionActivity:'+key,value));
   for(const [key,value] of Object.entries(data.workouts??{}))rows.push(storeItem('meta','gym:'+key,value));
   for(const [key,value] of Object.entries(data.gymRoutines??{}))rows.push(storeItem('meta','routine:'+key,value));
   if(data.tutorial)rows.push(storeItem('meta','onboarding:v1',data.tutorial));
@@ -188,6 +191,9 @@ function stateFromRecords(rows) {
     }
     else if (collection==='meta'&&id==='program') data.program=value;
     else if (collection==='meta'&&id==='recoveryDevice') data.recoveryDevice=value;
+    else if(collection==='meta'&&id==='nutritionMode')data.nutritionMode=value;
+    else if(collection==='meta'&&id==='nutritionProfile')data.nutritionProfile=value;
+    else if(collection==='meta'&&id.startsWith('nutritionActivity:'))data.nutritionActivities[id.slice(18)]=value;
     else if (collection==='meta'&&id.startsWith('gym:')) data.workouts[id.slice(4)]=value;
     else if (collection==='meta'&&id.startsWith('routine:')) data.gymRoutines[id.slice(8)]=value;
     else if (collection==='meta'&&id==='onboarding:v1') data.tutorial=value;

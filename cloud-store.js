@@ -178,5 +178,28 @@ window.AthleteCloudStore = (() => {
     return {accountId:userId,initial:await readAll(db,'items'),read:()=>readAll(db,'items'),write,replace,
       status,sync,resolveConflict,close};
   }
-  return {open};
+  async function purge(userId,project,accountDeleted=false){
+    if(!/^[0-9a-f-]{36}$/i.test(userId)||!/^[a-z0-9.-]+$/i.test(project))throw Error('Ongeldige accountcache.');
+    const name='athlete-hub-account:'+project+':'+userId;
+    const db=await new Promise((resolve,reject)=>{
+      const request=indexedDB.open(name,1);
+      request.onupgradeneeded=()=>stores.forEach(store=>request.result.createObjectStore(store,{keyPath:['collection','scope','id']}));
+      request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+    });
+    try{
+      // Check en wissen zitten in één transactie. Nieuwe nog niet verstuurde
+      // invoer uit een ander tabblad mag niet onopgemerkt worden weggegooid.
+      const cleared=await transaction(db,stores,'readwrite',(s,done)=>{
+        s.pending.count().onsuccess=e=>{
+          const pending=e.target.result;
+          s.conflicts.count().onsuccess=event=>{
+            if(!accountDeleted&&(pending||event.target.result)){done(false);return;}
+            for(const store of stores)s[store].clear();done(true);
+          };
+        };
+      });
+      if(!cleared)throw Error('Er staat nog niet verzonden invoer of een conflict in de cache. De cache is bewaard.');
+    }finally{db.close();}
+  }
+  return {open,purge};
 })();

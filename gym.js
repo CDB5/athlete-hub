@@ -139,6 +139,7 @@ function gymEnsureWorkout(title=logSetup().title){
   if(!state.workouts[key])void saveStatus(null,'',gymStoreWorkout({date:logDate,session:logSession,title,status:'active',startedAt:new Date().toISOString(),finishedAt:''}));
 }
 function gymPlanned(){
+  if(['hold','urgent'].includes(recoveryAssessment(logDate).level)){gymMessage('Je herstelcheck-in meldt klachten. Bekijk het hersteladvies vóór je deze programmasessie start.','error');return;}
   if(logSession==='free'&&planOffset(logDate)!==null)logSession=programLogId(logDate);
   if(logSession!==programLogId(logDate)||planOffset(logDate)===null||gymRows().length)return;
   const moves=sessionForDate(logDate).moves;

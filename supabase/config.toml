@@ -2,3 +2,7 @@ project_id = "athlete-hub"
 
 [functions.username-login]
 verify_jwt = false
+
+[functions.delete-account]
+# De functie valideert het gebruikers-JWT zelf met Auth.getUser.
+verify_jwt = false

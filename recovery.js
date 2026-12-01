@@ -15,6 +15,7 @@ const WEARABLE_FIELDS = {
 const RECOVERY_LEVELS = {
   empty:'Check-in nodig',limited:'Beperkte gegevens',normal:'Volgens plan',
   check:'Extra opwarmcheck',light:'Lichter voorstel',
+  hold:'Standaardadvies onderbroken',urgent:'Laat klachten direct beoordelen',
 };
 
 function cleanWearable(value) {
@@ -93,9 +94,16 @@ function recoveryAssessment(date,data=state) {
   // watch flag needs a subjective fatigue flag before it reduces training.
   const combined=domains.has('feeling') && (domains.has('sleep') || domains.has('watch'));
   const hasData=!!watch || !!check;
-  const level=severe||combined?'light':signals.length?'check':
+  let level=severe||combined?'light':signals.length?'check':
     available.size>=2 && available.has('feeling')?'normal':hasData?'limited':'empty';
-  return {level,label:RECOVERY_LEVELS[level],signals,reference,watch,check,available:available.size};
+  const missing=[];
+  if(!check?.pain)missing.push('pijn of letsel');
+  if(!check?.illness)missing.push('ziekteverschijnselen');
+  if(check?.pain==='pain'){signals.unshift('Je meldt pijn of letsel dat bewegen beïnvloedt.');level='hold';}
+  if(['mild','fever'].includes(check?.illness)){signals.unshift(check.illness==='fever'?'Je meldt koorts of ziek zijn.':'Je meldt ziekteverschijnselen.');level='hold';}
+  if(check?.pain==='urgent'||check?.illness==='urgent'){signals.unshift('Je meldt ernstige of acute klachten.');level='urgent';}
+  if(level==='normal'&&missing.length)level='limited';
+  return {level,label:RECOVERY_LEVELS[level],signals,reference,watch,check,missing,available:available.size};
 }
 
 function recoverySummary(date) {
@@ -107,14 +115,24 @@ function recoveryAdviceMarkup(date,compact=false) {
   const assessment=recoveryAssessment(date), {level}=assessment;
   const text={
     empty:'Voeg slaap, je gevoel en eventueel Polar-gegevens toe voor een advies voor deze dag.',
-    limited:'Vul ook je slaapduur en eigen gevoel in. Je beschikbare gegevens geven nog beperkt houvast.',
+    limited:'Je gegevens zijn onvolledig. Vul slaap, eigen gevoel en de vragen over pijn en ziekte in. Er wordt geen vrijgave om te sporten gegeven.',
     normal:'Volg het geplande volume als je techniek en snelheid in de opwarming goed zijn.',
     check:'Neem extra tijd voor de opwarming. Beoordeel je eerste werksets en sprongen vóór je verder opbouwt.',
-    light:'Overweeg vandaag minder werksets en een rustigere trainingsprikkel. De lichte optie is beschikbaar bij je gymsessie.',
+    light:'Overweeg de belasting van al je sportmomenten te bespreken en te verlagen. Alleen ondersteunde programmasessies hebben een vooraf uitgewerkte lichtere variant.',
+    hold:'Gebruik vandaag geen standaardvoorstel om door te trainen. Vermijd pijnlijke of zware inspanning en laat aanhoudende, verergerende of onduidelijke klachten beoordelen door een arts of sportkinesist. Bij koorts sport je niet. De app stelt geen diagnose.',
+    urgent:'Stop de inspanning. Zoek direct medische hulp bij pijn op de borst, flauwvallen, ernstige benauwdheid of andere ernstige acute klachten. Een app kan de oorzaak en urgentie niet beoordelen.',
   }[level];
   return '<div class="recovery-advice '+level+'"><div class="row between"><h3>Trainingsadvies</h3>'+recoverySummary(date)+'</div>'+
     '<p>'+text+'</p>'+(assessment.signals.length?'<ul class="recovery-reasons">'+assessment.signals.map(text=>'<li>'+escapeHTML(text)+'</li>').join('')+'</ul>':'')+
-    (compact?'':'<p class="small muted">Praktische schatting op basis van deze dag. Toets het advies aan je opwarming en hoe je je voelt.</p>')+'</div>';
+    (assessment.missing.length?'<p class="small"><strong>Ontbreekt:</strong> '+assessment.missing.join(' en ')+'. Vrije notities worden niet automatisch medisch geïnterpreteerd.</p>':'')+
+    (compact?'':'<p class="small muted">Gebruikt: '+(assessment.check?'je gestructureerde check-in':'geen check-in')+(assessment.watch?' en Polar-gegevens':'; geen Polar-gegevens')+'. Praktische coachingsregels, geen medische beoordeling.</p>'+recoveryWeekContext(date))+'</div>';
+}
+
+function recoveryWeekContext(date){
+  const start=weekMonday(date),days=Array.from({length:7},(_,i)=>plusDay(start,i));
+  const items=days.flatMap(day=>nutritionActivitiesFor(day).map(item=>({...item,date:day})));
+  return '<p class="small muted">Sportweek: '+items.length+' geplande sessies, waarvan '+items.filter(item=>item.kind==='match').length+' wedstrijd(en). '+
+    items.filter(item=>item.minutes===null).length+' sessies missen actieve minuten. De app kan zonder werkelijke duur en inspanning de totale belasting niet betrouwbaar berekenen. Controleer in Agenda ook wedstrijden en teamtrainingen.</p>';
 }
 
 function renderRecoveryAssessment() {
@@ -193,6 +211,7 @@ function sessionForDate(date) {
 
 function recoveryPlanMarkup(date) {
   const offset=delta(date,START), day=weekday(date), assessment=recoveryAssessment(date);
+  if(['hold','urgent'].includes(assessment.level))return '<div class="notice error"><strong>'+assessment.label+'</strong><p>Geen automatisch lichter trainingsvoorstel bij deze klachten. Bekijk de herstelcheck-in vóór je een training of sprongtest uitvoert.</p><button class="btn small" type="button" data-recovery-date="'+date+'">Bekijk klachten en advies</button></div>';
   if (offset<0 || offset>=70 || ![0,1].includes(day)) return '';
   const light=state.sessionAdjustments[date]?.programStart===START;
   if (!light && assessment.level!=='light' && assessment.level!=='check') return '';

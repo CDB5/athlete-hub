@@ -110,6 +110,28 @@ function cloudStatus(info){
   accountInfo=info;renderAccount();renderToday();
   maybeStartTour();
 }
+function clearPrivateScreenData(){
+  for(const form of all('form'))form.reset();
+  for(const id of ['today-date','today-next','today-actions','today-session','today-food','today-progress','today-recovery',
+    'agenda-list','week-pick','day-pick','week-heading','week-progress','training-session','food-entries','food-totals',
+    'nutrition-week','nutrition-estimate-week','nutrition-weight-context','goal-table','product-list','personal-product','recipe-builder','saved-recipes','ticket-result',
+    'body-history','body-reading','personal-history','profile-reading','test-history','test-summary','library-detail','library-list','library-select',
+    'recovery-history','recovery-advice','recovery-baseline','recovery-advice-date','recovery-session-link','set-list','gym-exercises','gym-progress-text','gym-session-title','log-heading','log-session','log-test','log-planned']){
+    const element=$(id);if(element)element.replaceChildren();
+  }
+  for(const input of all('input[type=file]'))input.value='';
+  for(const control of all('#main input,#main textarea,#main select,dialog textarea')){
+    if(control.form)continue;
+    if(control.tagName==='SELECT')control.selectedIndex=0;
+    else if(['checkbox','radio'].includes(control.type))control.checked=false;
+    else control.value='';
+  }
+  for(const status of all('.status'))status.textContent='';
+  if($('copy-dialog').open)$('copy-dialog').close();
+  const preview=$('food-preview');if(preview){preview.removeAttribute('src');preview.hidden=true;}
+  if(typeof photoURL!=='undefined'){if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;}
+  verificationEmail='';$('verification-email-label').textContent='';
+}
 async function accountCredentials(userId){
   if(!accountClient||accountUser?.id!==userId)return null;
   const {data,error}=await accountClient.auth.getSession();
@@ -133,7 +155,9 @@ async function switchAccount(session,event){
   storageGeneration++;
   stopTour();
   resetGym();
+  if($('account-delete-dialog')?.open){$('account-delete-dialog').close();$('account-delete-form').reset();}
   accountUser=user;accountInfo=null;accountError='';
+  if(readyToRender){state=emptyState();clearPrivateScreenData();}
   let next;
   try{
     if(user){
@@ -304,7 +328,57 @@ function initAccountControls(){
     await queueAccount(null,'SIGNED_OUT');
     accountMessage('Je bent afgemeld. Meld je opnieuw aan om Athlete Hub te gebruiken.');
   });
+  $('account-signout-clear').addEventListener('click',async()=>{
+    if(!canUseApp())return;
+    const owner=database,userId=accountUser.id,project=accountConfig.project;
+    const button=$('account-signout-clear');setLoading(button,true);$('main').inert=true;
+    let syncTimeout;
+    try{
+      while(pendingWrites)await new Promise(resolve=>setTimeout(resolve,25));
+      await Promise.race([owner.sync(),new Promise((_,reject)=>{syncTimeout=setTimeout(()=>reject(Error('Synchroniseren duurt langer. Er is niets gewist; probeer het opnieuw zodra de synchronisatie klaar is.')),20000);})]);
+      if(accountUser?.id!==userId||database!==owner)throw Error('De aanmelding is gewijzigd. Er is geen accountcache gewist.');
+      const info=await owner.status();
+      if(info.pending||info.conflicts.length)throw Error('Synchroniseer eerst je wachtende wijzigingen en los conflicten op. Je bent nog aangemeld; er is niets gewist. Je kunt een back-up downloaden in Instellingen.');
+      if(!confirm('Afmelden en de lokale cache van dit account op dit toestel wissen? Online gegevens blijven bewaard. Zelf gedownloade back-ups en oude invoer van vóór accounts worden niet gewist.'))return;
+      const {error}=await accountClient.auth.signOut({scope:'local'});
+      if(error){accountClient.auth.stopAutoRefresh();localStorage.removeItem(accountStorageKey);}
+      await queueAccount(null,'SIGNED_OUT');await AthleteCloudStore.purge(userId,project);
+      accountMessage('Afgemeld. De lokale accountgegevens op dit toestel zijn gewist. Je online account blijft bestaan.','success');
+    }catch(error){accountMessage(error.message||'Wissen niet voltooid; je cache is behouden.','error');}
+    finally{clearTimeout(syncTimeout);$('main').inert=false;setLoading(button,false);}
+  });
   $('account-sync').addEventListener('click',()=>void database?.sync?.());
+  $('account-delete-open').addEventListener('click',()=>{
+    $('account-delete-form').reset();setStatus('account-delete-status','');$('account-delete-dialog').showModal();
+  });
+  $('account-delete-cancel').addEventListener('click',()=>$('account-delete-dialog').close());
+  $('account-delete-form').addEventListener('submit',async event=>{
+    event.preventDefault();if(!canUseApp())return;
+    const form=event.target,button=$('account-delete-submit'),userId=accountUser.id,project=accountConfig.project;
+    let deletedOnline=false;
+    if(value(form,'confirmation')!=='VERWIJDER'||!field(form,'understand').checked)return;
+    setLoading(button,true);setStatus('account-delete-status','Identiteit opnieuw bevestigen…');
+    try{
+      const credentials=await accountCredentials(userId);if(!credentials)throw Error('Meld je opnieuw aan.');
+      const response=await fetch(accountConfig.url+'/functions/v1/delete-account',{method:'POST',headers:{'Content-Type':'application/json',apikey:accountConfig.key,Authorization:'Bearer '+credentials.token},
+        body:JSON.stringify({password:value(form,'password'),confirmation:'VERWIJDER'})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.deleted!==true)throw Error(response.status===404?'De verwijderfunctie is nog niet geïnstalleerd. Neem privé contact op; er is geen verwijdering bevestigd.':result.error||'Geen bevestiging van verwijdering ontvangen. Probeer opnieuw of neem privé contact op.');
+      deletedOnline=true;
+      field(form,'password').value='';
+      const sameAccount=accountUser?.id===userId;
+      if(sameAccount){
+        await accountClient.auth.signOut({scope:'local'}).catch(()=>{});localStorage.removeItem(accountStorageKey);
+        await queueAccount(null,'SIGNED_OUT');
+      }
+      await AthleteCloudStore.purge(userId,project,true);
+      $('account-delete-dialog').close();accountMessage(sameAccount?'Je account en online appgegevens zijn verwijderd. De accountcache op dit toestel is gewist. Wis ook je eigen back-upbestanden en de cache op andere toestellen.':'Het eerder bevestigde account en zijn lokale cache zijn verwijderd. Een andere aanmelding is niet gewijzigd.','success');
+    }catch(error){
+      if(deletedOnline){$('account-delete-dialog').close();accountMessage('Je online account is verwijderd. Lokaal wissen kon niet worden afgerond; wis de browsergegevens op dit toestel en je andere toestellen.','error');}
+      else typedAccountStatus('account-delete-status',error.message||'Verwijderen niet bevestigd.','error');
+    }
+    finally{field(form,'password').value='';setLoading(button,false);}
+  });
   $('account-import-local').addEventListener('click',async()=>{
     if(!canUseApp()||!$('account-confirm-local').checked){accountMessage('Bevestig eerst dat de lokale gegevens van jou zijn.','error');return;}
     const owner=database;let guest;
