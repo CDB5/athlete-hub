@@ -120,7 +120,7 @@ function storedListItem(collection, value, scope = '', order = value.order) {
 }
 
 function recordsFromState(data) {
-  const rows = [];
+  const rows = [...plannerRecords(data)];
   function entries(collection, values, scope = '') {
     for (const [id,value] of Object.entries(values)) rows.push(storeItem(collection,id,value,scope));
   }
@@ -189,6 +189,7 @@ function stateFromRecords(rows) {
       const block=data.blocks[scope]??={done:{},tests:{}};
       block[collection==='done'?'done':'tests'][id]=value;
     }
+    else if(collection==='meta'&&(id.startsWith('athlete:')||id.startsWith('nutritionTarget:')))plannerMetaFromRecords(data,id,value);
     else if (collection==='meta'&&id==='program') data.program=value;
     else if (collection==='meta'&&id==='recoveryDevice') data.recoveryDevice=value;
     else if(collection==='meta'&&id==='nutritionMode')data.nutritionMode=value;

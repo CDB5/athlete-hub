@@ -21,7 +21,7 @@ import websocket
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site" if (ROOT / "site" / "app.js").is_file() else ROOT
 EDGE = Path(os.environ.get("ATHLETE_BROWSER") or (r"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" if os.name=="nt" else shutil.which("google-chrome") or shutil.which("chromium") or "chromium"))
-MIME = {".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".woff2":"font/woff2",
+MIME = {".json":"application/json; charset=utf-8", ".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".woff2":"font/woff2",
         ".webmanifest":"application/manifest+json", ".png":"image/png"}
 
 
@@ -256,7 +256,7 @@ def verify(tab, second, url):
         "all('[data-tab]').filter(el=>getComputedStyle(el).display!=='none').map(el=>el.textContent.trim()).join(',')==='Vandaag,Agenda,My Gym,Voeding,Mijn sport'")
     tab.check("Today quick buttons focus the intended fields", """(() => {
       $('today-actions').querySelector('[data-log-focus]').click();
-      if((!document.activeElement.closest('#gym-exercises')&&document.activeElement.id!=='gym-new')||logSession!=='event:gym')return false;
+      if((!document.activeElement.closest('#gym-exercises')&&document.activeElement!==field(setForm,'amount'))||logSession!=='event:gym')return false;
       showTab('today');$('today-actions').querySelector('[data-food-focus]').click();
       if(document.activeElement!==field(foodForm,'name'))return false;
       showTab('today');$('today-actions').querySelector('[data-recovery-focus]').click();
@@ -266,7 +266,7 @@ def verify(tab, second, url):
     second.navigate(url)
     second.wait("typeof readyToRender!=='undefined' && readyToRender")
     second.wait("accountInfo?.lastSuccess&&!accountInfo.busy&&!syncRunning&&!pendingWrites")
-    second.js("showTab('logbook'); syncRunning=true; field(noteForm,'note').value='Dagnotitie uit ouder tabblad'")
+    second.js("showTab('logbook');logSession='free';renderLog(true);syncRunning=true;field(noteForm,'note').value='Dagnotitie uit ouder tabblad'")
     tab.js("loadCheckin(current); field(recoveryForm,'sleep').value=8.25; recoveryForm.requestSubmit()")
     tab.wait("$('recovery-status').textContent==='Check-in bewaard.'")
     second.check("second tab is deliberately still on the older snapshot", "!state.checkins[current]")
@@ -314,7 +314,7 @@ def verify(tab, second, url):
     tab.check("macro goals are labeled and directly adjustable", """(() => {
       showTab('today');
       $('today-food').querySelector('[data-adjust-goal]').click();
-      return !$('food').hidden&&$('goal-details').open&&document.activeElement===field(goalsForm,'p');
+      const opened=$('intake-dialog').open; $('intake-later').click(); return opened;
     })()""")
     tab.check("body edits, log sessions and record preferences persist", """database.read().then(rows=>{
       const d=stateFromRecords(rows);

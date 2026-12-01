@@ -12,10 +12,10 @@ def verify(tab,url):
           window.deleteBodies.push(JSON.parse(options.body));return new Response(JSON.stringify(window.deleteResponses===200?{deleted:true}:{error:'Test denied'}),{status:window.deleteResponses,headers:{'Content-Type':'application/json'}});
         }return window.deleteOriginalFetch(input,options);
       };
-      field($('account-delete-form'),'password').value='synthetic-password';field($('account-delete-form'),'confirmation').value='VERWIJDER';field($('account-delete-form'),'understand').checked=true;$('account-delete-form').requestSubmit();""")
+      field($('account-delete-form'),'password').value='synthetic-password';field($('account-delete-form'),'confirmation').value='VERWIJDER';field($('account-delete-form'),'understand').checked=true;$('account-delete-form').requestSubmit();$('account-delete-final-yes').click();""")
     tab.wait("$('account-delete-status').textContent.includes('nog niet geïnstalleerd')")
     tab.check('an unavailable delete function preserves login and gives a red error',"canUseApp()&&$('account-delete-dialog').open&&$('account-delete-status').classList.contains('error')&&field($('account-delete-form'),'password').value===''")
-    tab.js("window.deleteResponses=200;field($('account-delete-form'),'password').value='synthetic-password';$('account-delete-form').requestSubmit()")
+    tab.js("window.deleteResponses=200;field($('account-delete-form'),'password').value='synthetic-password';$('account-delete-form').requestSubmit();$('account-delete-final-yes').click()")
     tab.wait("!accountUser&&$('account-message').textContent.includes('account en online appgegevens zijn verwijderd')")
     tab.check('confirmed server deletion signs out and closes the deletion form',"!canUseApp()&&!$('account-delete-dialog').open&&!document.querySelector('.nav:not([hidden])')&&window.deleteBodies.length===2")
     tab.check('the browser never supplies another user ID for deletion',"window.deleteBodies.every(body=>Object.keys(body).sort().join(',')==='confirmation,password')")
@@ -24,7 +24,7 @@ def verify(tab,url):
     tab.js("""showTab('account');$('account-delete-open').click();
       window.fetch=async(input,options)=>String(typeof input==='string'?input:input.url).endsWith('/functions/v1/delete-account')?
         new Promise(resolve=>{window.finishDelayedDeletion=()=>resolve(new Response(JSON.stringify({deleted:true}),{status:200,headers:{'Content-Type':'application/json'}}));}):window.deleteOriginalFetch(input,options);
-      field($('account-delete-form'),'password').value='synthetic-password';field($('account-delete-form'),'confirmation').value='VERWIJDER';field($('account-delete-form'),'understand').checked=true;$('account-delete-form').requestSubmit();""")
+      field($('account-delete-form'),'password').value='synthetic-password';field($('account-delete-form'),'confirmation').value='VERWIJDER';field($('account-delete-form'),'understand').checked=true;$('account-delete-form').requestSubmit();$('account-delete-final-yes').click();""")
     tab.wait('typeof window.finishDelayedDeletion===\"function\"')
     tab.js("accountClient.auth.signInWithPassword({email:'bob@example.invalid',password:'synthetic-password'})")
     tab.wait("accountUser?.id==='22222222-2222-4222-8222-222222222222'&&canUseApp()")

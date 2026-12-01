@@ -61,6 +61,7 @@ function resetProductEditor() {
 }
 
 function openProductEditor(product) {
+  openProducts();
   resetProductEditor();
   editingProduct=product?.id??null;
   if (product) for (const name of ['name','brand','barcode','unit','shop','status','kcal','p','c','f','preparation']) {
@@ -78,7 +79,8 @@ function usePersonalProduct(id) {
   if (!product) return;
   // Start a new entry when the user selects a saved product during an existing edit.
   resetFoodForm();
-  foodMode('manual');
+  if($('products-dialog').open)$('products-dialog').close();
+  foodMode('saved');
   setFoodFields({...product,basis:100,savedProductId:product.id,source:'Mijn producten · '+product.name});
   $('personal-product').value=id;
   setStatus('food-status','Vul je portie in '+product.unit+' in voor '+fmtDate(foodDay)+'.');
@@ -128,8 +130,9 @@ function initProducts() {
     resetProductEditor();
     $('product-editor').open=false;
   });
-  $('open-products').addEventListener('click',()=>focusInput($('product-search')));
+  $('open-products').addEventListener('click',()=>{openProducts();focusInput($('product-search'));});
   $('product-via-barcode').addEventListener('click',()=>{
+    $('products-dialog').close();
     foodMode('barcode');
     focusInput($('barcode-value'));
   });

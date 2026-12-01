@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "weeks": 12,
+  "status": "research-based-not-independently-reviewed",
+  "templates": [
+    {
+      "id": "loss-beginner-1",
+      "version": 1,
+      "goal": "loss",
+      "level": "beginner",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-beginner-2",
+      "version": 1,
+      "goal": "loss",
+      "level": "beginner",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-beginner-3",
+      "version": 1,
+      "goal": "loss",
+      "level": "beginner",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-beginner-4",
+      "version": 1,
+      "goal": "loss",
+      "level": "beginner",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-intermediate-1",
+      "version": 1,
+      "goal": "loss",
+      "level": "intermediate",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-intermediate-2",
+      "version": 1,
+      "goal": "loss",
+      "level": "intermediate",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-intermediate-3",
+      "version": 1,
+      "goal": "loss",
+      "level": "intermediate",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-intermediate-4",
+      "version": 1,
+      "goal": "loss",
+      "level": "intermediate",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-advanced-1",
+      "version": 1,
+      "goal": "loss",
+      "level": "advanced",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-advanced-2",
+      "version": 1,
+      "goal": "loss",
+      "level": "advanced",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-advanced-3",
+      "version": 1,
+      "goal": "loss",
+      "level": "advanced",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "loss-advanced-4",
+      "version": 1,
+      "goal": "loss",
+      "level": "advanced",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Vetverlies met spierbehoud",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Routine",
+        "Spierbehoud",
+        "Voortzetten",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-beginner-1",
+      "version": 1,
+      "goal": "strength",
+      "level": "beginner",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-beginner-2",
+      "version": 1,
+      "goal": "strength",
+      "level": "beginner",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-beginner-3",
+      "version": 1,
+      "goal": "strength",
+      "level": "beginner",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-beginner-4",
+      "version": 1,
+      "goal": "strength",
+      "level": "beginner",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-intermediate-1",
+      "version": 1,
+      "goal": "strength",
+      "level": "intermediate",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-intermediate-2",
+      "version": 1,
+      "goal": "strength",
+      "level": "intermediate",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-intermediate-3",
+      "version": 1,
+      "goal": "strength",
+      "level": "intermediate",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-intermediate-4",
+      "version": 1,
+      "goal": "strength",
+      "level": "intermediate",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-advanced-1",
+      "version": 1,
+      "goal": "strength",
+      "level": "advanced",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-advanced-2",
+      "version": 1,
+      "goal": "strength",
+      "level": "advanced",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-advanced-3",
+      "version": 1,
+      "goal": "strength",
+      "level": "advanced",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "strength-advanced-4",
+      "version": 1,
+      "goal": "strength",
+      "level": "advanced",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Kracht & spieropbouw",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & volume",
+        "Krachtaccent",
+        "Kracht & spieropbouw",
+        "Evaluatie"
+      ]
+    },
+    {
+      "id": "vertical-beginner-1",
+      "version": 1,
+      "goal": "vertical",
+      "level": "beginner",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-beginner-2",
+      "version": 1,
+      "goal": "vertical",
+      "level": "beginner",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-beginner-3",
+      "version": 1,
+      "goal": "vertical",
+      "level": "beginner",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-beginner-4",
+      "version": 1,
+      "goal": "vertical",
+      "level": "beginner",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-intermediate-1",
+      "version": 1,
+      "goal": "vertical",
+      "level": "intermediate",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-intermediate-2",
+      "version": 1,
+      "goal": "vertical",
+      "level": "intermediate",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-intermediate-3",
+      "version": 1,
+      "goal": "vertical",
+      "level": "intermediate",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-intermediate-4",
+      "version": 1,
+      "goal": "vertical",
+      "level": "intermediate",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-advanced-1",
+      "version": 1,
+      "goal": "vertical",
+      "level": "advanced",
+      "frequency": 1,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-advanced-2",
+      "version": 1,
+      "goal": "vertical",
+      "level": "advanced",
+      "frequency": 2,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-advanced-3",
+      "version": 1,
+      "goal": "vertical",
+      "level": "advanced",
+      "frequency": 3,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    },
+    {
+      "id": "vertical-advanced-4",
+      "version": 1,
+      "goal": "vertical",
+      "level": "advanced",
+      "frequency": 4,
+      "weeks": 12,
+      "name": "Verticale sprong & explosiviteit",
+      "review": "Onderzoeksbasis; nog geen onafhankelijke inhoudelijke beoordeling",
+      "phases": [
+        "Basis & landingen",
+        "Kracht",
+        "Power & afzet",
+        "Afbouwen & testen"
+      ]
+    }
+  ]
+}

@@ -155,6 +155,7 @@ async function switchAccount(session,event){
   storageGeneration++;
   stopTour();
   resetGym();
+  resetPlannerUI();
   if($('account-delete-dialog')?.open){$('account-delete-dialog').close();$('account-delete-form').reset();}
   accountUser=user;accountInfo=null;accountError='';
   if(readyToRender){state=emptyState();clearPrivateScreenData();}
@@ -357,6 +358,8 @@ function initAccountControls(){
     const form=event.target,button=$('account-delete-submit'),userId=accountUser.id,project=accountConfig.project;
     let deletedOnline=false;
     if(value(form,'confirmation')!=='VERWIJDER'||!field(form,'understand').checked)return;
+    if(!await askFinalDeletion()){field(form,'password').value='';return;}
+    if(!canUseApp()||accountUser.id!==userId){field(form,'password').value='';return;}
     setLoading(button,true);setStatus('account-delete-status','Identiteit opnieuw bevestigen…');
     try{
       const credentials=await accountCredentials(userId);if(!credentials)throw Error('Meld je opnieuw aan.');

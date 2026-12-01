@@ -15,6 +15,7 @@ function resumeMyGym(){
   if(logSession!=='free'||gymRows().length)return;
   const active=Object.values(state.workouts).filter(item=>item.date===logDate&&!sessionFinished(item.date,item.session)).sort((a,b)=>b.startedAt.localeCompare(a.startedAt))[0];
   if(active)logSession=active.session;
+  else {const planned=sortedEvents(logDate).find(e=>e.kind==='strength'&&!e.done);if(planned)logSession=eventLogId(planned);}
 }
 function cleanWorkout(item){
   if(!item||!isDate(item.date)||!sessionIdValid(item.session))return null;
@@ -75,12 +76,13 @@ function renderMyGym(force=false){
   const finished=sessionFinished(logDate,logSession);
   const exists=!!workout||rows.length>0||finished;
   $('gym-start').hidden=exists;$('gym-workout').hidden=!exists;
-  const canPlan=(logSession==='free'||logSession===programLogId(logDate))&&planOffset(logDate)!==null&&sessionForDate(logDate).moves.some(([name])=>exerciseByName[name]);
+  const plannedEvent=(state.events[logDate]??[]).find(e=>eventLogId(e)===logSession);
+  const canPlan=!!plannedEvent?.planMoves?.length||((logSession==='free'||logSession===programLogId(logDate))&&planOffset(logDate)!==null&&sessionForDate(logDate).moves.some(([name])=>exerciseByName[name]));
   if(!exists){
-    $('gym-start').innerHTML='<p class="eyebrow">KLAAR VOOR JE TRAINING?</p><h3>Begin met een plan of een lege sessie</h3><p class="muted">Een routine is je herbruikbare opzet. In een sessie vink je af wat je echt uitvoert. Alleen afgevinkte werksets tellen voor je records.</p><div class="actions">'+
+    $('gym-start').innerHTML='<p class="eyebrow">KLAAR VOOR JE TRAINING?</p><h3>'+(canPlan?'Je geplande training staat klaar':'Open je geplande sessie')+'</h3><p class="muted">Laad de oefeningen uit je programma en vink af wat je werkelijk uitvoert. Alleen afgevinkte werksets tellen voor je records.</p><div class="actions">'+
       (canPlan?'<button class="btn primary" type="button" id="gym-start-planned">Start geplande training</button>':'')+
-      '<button class="btn'+(canPlan?'':' primary')+'" type="button" data-gym-new>Start lege sessie</button><button class="btn" type="button" data-open="training">Kies een programma</button></div>'+
-      '<div class="gym-routines"><h3>Mijn routines</h3>'+routineMarkup()+'</div>';
+      '<button class="btn" type="button" data-open="agenda">Open agenda</button><button class="btn" type="button" data-open="training">Mijn programma</button></div>'+
+      '<details class="gym-routines"><summary>Mijn bewaarde routines</summary>'+routineMarkup()+'</details>';
   }
   $('gym-session-title').textContent=workout?.title??logSetup().title;
   $('gym-session-state').textContent=finished?'✓ Training voltooid':'ACTIEVE SESSIE';
@@ -107,7 +109,8 @@ function renderMyGym(force=false){
         return '<div class="gym-set-row'+(row.completed!==false?' is-complete':'')+'" data-gym-row="'+escapeHTML(row.id)+'"><span class="gym-set-number">'+(i+1)+'</span><span class="gym-previous"'+(previous?' title="'+escapeHTML(fmtDate(previous.date))+'"':'')+'>'+(prev?escapeHTML((prev.load!=null?num(prev.load,2)+' × ':'')+num(prev.amount,2)+(exercise.unit==='reps'?'':unit.suffix)):'—')+'</span>'+
           (exercise.load?'<input type="text" maxlength="8" inputmode="decimal" data-gym-field="load" aria-label="'+label+' · gewicht in kg" value="'+(row.load??'')+'" placeholder="kg">':'')+
           '<input type="text" maxlength="8" inputmode="'+(exercise.unit==='reps'?'numeric':'decimal')+'" data-gym-field="amount" aria-label="'+label+' · '+escapeHTML(unit.name)+'" value="'+(row.amount??'')+'" placeholder="'+escapeHTML(exercise.unit)+'">'+
-          '<label class="gym-check"><input type="checkbox" data-gym-complete aria-label="'+label+' voltooid"'+(row.completed!==false?' checked':'')+'><span aria-hidden="true">✓</span></label><button class="gym-delete-set" type="button" data-gym-delete-set="'+escapeHTML(row.id)+'" aria-label="Verwijder '+label+'">×</button></div>';
+          '<label class="gym-check"><input type="checkbox" data-gym-complete aria-label="'+label+' voltooid"'+(row.completed!==false?' checked':'')+'><span aria-hidden="true">✓</span></label><button class="gym-delete-set" type="button" data-gym-delete-set="'+escapeHTML(row.id)+'" aria-label="Verwijder '+label+'">×</button>'+
+          (exercise.estimate?'<label class="gym-rir">Herhalingen over<select data-gym-field="rpe" aria-label="'+label+' · herhalingen over"><option value="">Niet ingevuld</option>'+[[10,'0 over'],[9,'1 over'],[8,'2 over'],[7,'3 over'],[6,'4 of meer over']].map(([n,t])=>'<option value="'+n+'"'+(row.rpe===n?' selected':'')+'>'+t+'</option>').join('')+'</select></label>':'')+'</div>';
       }).join('')+'</div><div class="actions spaced"><button class="btn small" type="button" data-gym-add-set="'+escapeHTML(block.id)+'">Set toevoegen</button><button class="btn small" type="button" data-gym-copy-set="'+escapeHTML(block.id)+'">Vorige set kopiëren</button></div></article>';
   }).join('')||(finished?'<article class="card gym-empty"><h3>Geen sets gelogd</h3><p class="muted">Deze sessie is als voltooid gemarkeerd. Je kunt alsnog de werkelijk uitgevoerde sets toevoegen.</p></article>':'<article class="card gym-empty"><h3>Je sessie staat klaar</h3><p class="muted">Voeg je eerste oefening toe. Daarna vul je per set je gewicht en herhalingen in.</p>'+(canPlan?'<button class="btn primary" type="button" id="gym-start-planned">Laad geplande oefeningen</button>':'')+'</article>');
 }
@@ -141,8 +144,10 @@ function gymEnsureWorkout(title=logSetup().title){
 function gymPlanned(){
   if(['hold','urgent'].includes(recoveryAssessment(logDate).level)){gymMessage('Je herstelcheck-in meldt klachten. Bekijk het hersteladvies vóór je deze programmasessie start.','error');return;}
   if(logSession==='free'&&planOffset(logDate)!==null)logSession=programLogId(logDate);
-  if(logSession!==programLogId(logDate)||planOffset(logDate)===null||gymRows().length)return;
-  const moves=sessionForDate(logDate).moves;
+  if(gymRows().length)return;
+  const plannedEvent=(state.events[logDate]??[]).find(e=>eventLogId(e)===logSession);
+  if(!plannedEvent?.planMoves?.length&&(logSession!==programLogId(logDate)||planOffset(logDate)===null))return;
+  const moves=plannedEvent?.planMoves?.length?eventPlannedMoves(plannedEvent,logDate):sessionForDate(logDate).moves;
   const rows=[];
   moves.forEach(([name,dose,pause,note],index)=>{
     const exercise=exerciseByName[name];if(!exercise)return;

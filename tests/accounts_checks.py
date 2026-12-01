@@ -162,11 +162,13 @@ def browser(stack,url,seed=True,dismiss_start=True,script_after=''):
     return tab
 
 
-def login(tab,name,identifier=None):
+def login(tab,name,identifier=None,intake=True):
     tab.js("if($('email-verification-dialog').open)$('verification-login').click();if($('account-start-dialog').open)$('account-start-dialog').querySelector('[data-account-start=login]').click();showTab('account');field($('account-login-form'),'identifier').value="+json.dumps(identifier or name)+";field($('account-login-form'),'password').value='synthetic-password';$('account-login-form').requestSubmit()")
     identity=USERS[name]["id"]
     tab.wait("accountUser?.id==="+json.dumps(identity)+"&&database?.accountId==="+json.dumps(identity)+"&&!$('main').inert")
     tab.wait("accountInfo?.lastSuccess&&!accountInfo.busy")
+    if intake:
+        tab.js("if($('intake-dialog')?.open)$('intake-later').click()")
 
 
 def sync(tab):

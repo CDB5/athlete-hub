@@ -9,8 +9,9 @@ function cleanNutritionProfile(value){
   if(!['mifflin','cunningham'].includes(value.method))return null;
   if(value.method==='mifflin'&&!['male','female'].includes(value.sex))return null;
   if(value.method==='cunningham'&&!bounded(value.fat,5,60))return null;
-  return {version:1,date:value.date,age:value.age,weight:value.weight,height:value.height,pal:value.pal,method:value.method,
-    sex:['male','female'].includes(value.sex)?value.sex:'',fat:bounded(value.fat,5,60)?value.fat:null,contextOK:true};
+  return {version:value.version===2?2:1,date:value.date,age:value.age,weight:value.weight,height:value.height,pal:value.pal,method:value.method,
+    sex:['male','female'].includes(value.sex)?value.sex:'',fat:bounded(value.fat,5,60)?value.fat:null,contextOK:true,
+    goal:['loss','gain'].includes(value.goal)?value.goal:'maintain',proteinFactor:bounded(value.proteinFactor,1.6,2.2)?value.proteinFactor:1.6};
 }
 function cleanNutritionActivity(value){
   return value&&isDate(value.date)&&sessionIdValid(value.session)&&bounded(value.minutes,0,480)&&MET_OPTIONS.some(([met])=>met===value.met)?
@@ -20,7 +21,7 @@ const nutritionActivityKey=(date,session)=>date+'|'+session;
 function nutritionActivitiesFor(date,data=state){
   const rows=(data.events[date]??[]).map(item=>({session:'event:'+item.id,title:item.title,kind:item.kind,minutes:item.minutes??null}));
   const offset=data.program?.enabled?delta(date,data.program.start):-1;
-  if(offset>=0&&offset<70&&workoutDay(date)){
+  if(offset>=0&&offset<70&&workoutDay(date)&&(!data.program.stopBefore||date<data.program.stopBefore)){
     const day=weekday(date),kind=day<2?'strength':day===5?'match':'volleyball';
     rows.push({session:'program:'+data.program.start+':'+date,title:'Vertical Jump · '+DAYS[day],kind,minutes:null});
   }
@@ -33,6 +34,7 @@ function nutritionActivitiesFor(date,data=state){
 function nutritionEstimate(date,data=state){
   const profile=cleanNutritionProfile(data.nutritionProfile);
   if(!profile)return {ready:false,reason:'Vul eerst je persoonlijke rekenprofiel in.'};
+  if(profile.weight>150||profile.weight/(profile.height/100)**2>35)return {ready:false,reason:'Deze lichaamsgegevens vallen buiten de automatische macroverdeling. Kies eigen doelen of persoonlijk voedingsadvies.'};
   const rows=nutritionActivitiesFor(date,data);
   const missing=rows.filter(row=>!row.confirmed||row.minutes===null||row.met===null);
   if(missing.length)return {ready:false,reason:'Bevestig de actieve minuten en intensiteit voor '+missing.length+' sessie(s).',activities:rows};
@@ -44,16 +46,34 @@ function nutritionEstimate(date,data=state){
   // De sport vervangt de al in de basis getelde tijd. Dus geen sport boven op
   // een PAL waarin diezelfde sport al zit, en geen extra rustverbruik erbovenop.
   const sports=rows.reduce((total,row)=>total+Math.max(0,row.met*3.5*profile.weight/200*row.minutes-base/1440*row.minutes),0);
-  const estimate=Math.round((base+sports)/25)*25;
-  const p=Math.round(profile.weight*1.6),f=Math.round(estimate*.25/9),c=Math.round((estimate-4*p-9*f)/4);
+  const maintenance=base+sports;
+  if(profile.goal==='loss'&&profile.weight/(profile.height/100)**2<20)return {ready:false,reason:'Deze lichaamsbouw valt buiten de automatische afvalschatting. Kies onderhoud of persoonlijk advies.',activities:rows};
+  const correction=profile.goal==='loss'?.9:profile.goal==='gain'?1.05:1;
+  const estimate=Math.round(maintenance*correction/25)*25;
+  const p=Math.round(profile.weight*profile.proteinFactor),f=Math.round(estimate*.25/9),c=Math.round((estimate-4*p-9*f)/4);
   if(c<0||estimate>7500)return {ready:false,reason:'Deze combinatie valt buiten de ondersteunde schatting. Vraag persoonlijk voedingsadvies.',activities:rows};
-  return {ready:true,p,c,f,kcal:4*p+4*c+9*f,base,rmr,sports,ffm,minutes,activities:rows,
-    low:Math.round((base*.85+sports*.7)/50)*50,high:Math.round((base*1.15+sports*1.3)/50)*50};
+  return {ready:true,p,c,f,kcal:4*p+4*c+9*f,base,rmr,sports,ffm,minutes,maintenance,activities:rows,
+    low:Math.round((base*.85+sports*.7)*correction/50)*50,high:Math.round((base*1.15+sports*1.3)*correction/50)*50};
 }
 function activeGoalFor(date){
   const mode=nutritionMode();
-  if(mode==='estimated'){const goal=nutritionEstimate(date);return goal.ready?goal:null;}
+  if(mode!=='log'&&date<current&&state.dailyTargets?.[date])return state.dailyTargets[date];
+  if(mode==='estimated'){if(state.dailyTargets?.[date])return state.dailyTargets[date];const goal=nutritionEstimate(date);return goal.ready?goal:null;}
   return mode==='own'&&state.goalsDefined[typeFor(date)]?{...state.goals[typeFor(date)],kcal:energy(state.goals[typeFor(date)])}:null;
+}
+function nutritionFingerprint(date,data=state){
+  return JSON.stringify([cleanNutritionProfile(data.nutritionProfile),nutritionActivitiesFor(date,data).map(r=>[r.session,r.minutes,r.met,r.confirmed]).sort((a,b)=>a[0].localeCompare(b[0]))]);
+}
+function nutritionTargetSnapshot(date,g,data=state){
+  return {version:2,date,p:g.p,c:g.c,f:g.f,kcal:g.kcal,low:g.low,high:g.high,source:'estimated',acceptedAt:new Date().toISOString(),fingerprint:nutritionFingerprint(date,data)};
+}
+async function reviewDayTarget(date){
+  if(!canUseApp()||date<current)return;
+  const g=nutritionEstimate(date);
+  if(!g.ready){setStatus('food-status',g.reason);$('food-status').classList.add('error');return;}
+  if(!confirm('Het doel voor '+fmtDate(date)+' bijwerken naar '+num(g.kcal,0)+' kcal, '+g.p+' g eiwit, '+g.c+' g koolhydraten en '+g.f+' g vet? Eerdere dagen blijven behouden.'))return;
+  const target=nutritionTargetSnapshot(date,g);state.dailyTargets[date]=target;
+  await saveStatus('food-status','Dagdoel opnieuw berekend en bevestigd.',storeItem('meta','nutritionTarget:'+date,target));renderFood();renderToday();
 }
 function nutritionCheck(item){
   const errors=[],warnings=[],scale=item.basis==='portion'?item.amount/100:1,unit=item.unit==='ml'?'ml':'g';
@@ -74,14 +94,15 @@ function nutritionFeedback(id,item){
   element.classList.toggle('warning',!result.errors.length&&result.warnings.length>0);return result;
 }
 function renderNutritionCalculator(updateForm=false){
-  if($('food').hidden)return;
+  if($('food').hidden&&$('training').hidden)return;
   $('nutrition-mode').value=nutritionMode();
   if(updateForm&&!$('nutrition-profile-form').contains(document.activeElement)){
     const profile=state.nutritionProfile??{};
-    for(const key of ['date','age','weight','height','pal','method','sex','fat'])field($('nutrition-profile-form'),key).value=profile[key]??({date:current,pal:1.4,method:'mifflin',sex:''}[key]??'');
+    for(const key of ['date','age','weight','height','pal','method','sex','fat','goal','proteinFactor'])field($('nutrition-profile-form'),key).value=profile[key]??({date:current,pal:1.4,method:'mifflin',sex:'',goal:'maintain',proteinFactor:1.6}[key]??'');
     field($('nutrition-profile-form'),'contextOK').checked=profile.contextOK===true;
   }
   if($('nutrition-estimate-week').contains(document.activeElement))return;
+  $('nutrition-week-anchor').value=foodWeek;
   $('nutrition-estimate-week').innerHTML='<p class="small muted">'+fmtDate(foodWeek)+' – '+fmtDate(plusDay(foodWeek,6))+' · Je agenda en programmasessies worden samen meegenomen.</p>'+DAYS.map((day,index)=>{
     const date=plusDay(foodWeek,index),estimate=nutritionEstimate(date),activities=nutritionActivitiesFor(date);
     return '<details class="nutrition-day"><summary>'+day+' '+fmtDate(date)+' · '+(estimate.ready?num(estimate.kcal,0)+' kcal':'Nog geen volledige schatting')+'</summary>'+
@@ -90,6 +111,7 @@ function renderNutritionCalculator(updateForm=false){
   }).join('');
 }
 function initNutrition(){
+  $('nutrition-week-anchor').addEventListener('change',e=>{if(isDate(e.target.value)){foodWeek=weekMonday(e.target.value);renderNutritionCalculator();}});
   for(const [form,id] of [[foodForm,'food-plausibility'],[productForm,'product-plausibility']]){
     form.addEventListener('input',()=>{
       const item={...Object.fromEntries(['kcal','p','c','f'].map(key=>[key,number(form,key)])),unit:value(form,'unit'),basis:form===foodForm?value(form,'basis')==='portion'?'portion':100:100,amount:form===foodForm?number(form,'amount'):100};
@@ -105,8 +127,8 @@ function initNutrition(){
   });
   $('nutrition-profile-form').addEventListener('submit',event=>{
     event.preventDefault();if(!canUseApp())return;const form=event.target;
-    const profile=cleanNutritionProfile({...Object.fromEntries(['age','weight','height','pal','fat'].map(key=>[key,number(form,key)])),
-      ...Object.fromEntries(['date','method','sex'].map(key=>[key,value(form,key)])),contextOK:field(form,'contextOK').checked});
+    const profile=cleanNutritionProfile({...Object.fromEntries(['age','weight','height','pal','fat','proteinFactor'].map(key=>[key,number(form,key)])),
+      ...Object.fromEntries(['date','method','sex','goal'].map(key=>[key,value(form,key)])),version:2,contextOK:field(form,'contextOK').checked});
     if(!profile){setStatus('nutrition-profile-status','Controleer de gegevens: 19–59 jaar, geldige lichaamsgegevens, formuleprofiel of vetpercentage en bevestiging van de toepassingsvoorwaarden.');$('nutrition-profile-status').classList.add('error');return;}
     $('nutrition-profile-status').classList.remove('error');state.nutritionProfile=profile;state.nutritionMode='estimated';
     void saveStatus('nutrition-profile-status','Persoonlijk rekenprofiel bewaard. Bevestig hieronder de sportminuten per sessie.',storeItem('meta','nutritionProfile',profile),storeItem('meta','nutritionMode','estimated'));
@@ -122,7 +144,9 @@ function initNutrition(){
     const form=event.target.closest('.nutrition-activity-form');if(!form)return;event.preventDefault();if(!canUseApp())return;
     const item=cleanNutritionActivity({date:form.dataset.date,session:form.dataset.session,minutes:number(form,'minutes'),met:number(form,'met')});
     if(!item)return;const key=nutritionActivityKey(item.date,item.session);state.nutritionActivities[key]=item;
-    void saveStatus('nutrition-mode-status','Activiteit bevestigd; de dagdoelen zijn opnieuw berekend.',storeItem('meta','nutritionActivity:'+key,item));
+    const changes=[storeItem('meta','nutritionActivity:'+key,item)],estimate=nutritionEstimate(item.date);
+    if(item.date>=current&&estimate.ready){const target=nutritionTargetSnapshot(item.date,estimate);state.dailyTargets[item.date]=target;changes.push(storeItem('meta','nutritionTarget:'+item.date,target));}
+    void saveStatus('nutrition-mode-status','Activiteit bevestigd; de dagdoelen zijn opnieuw berekend.',...changes);
     document.activeElement?.blur();renderFood();renderToday();
   });
 }

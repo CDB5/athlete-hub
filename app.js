@@ -69,6 +69,7 @@ const EXERCISES = [
   {id:'match',name:'Volleybalmatch',group:'Conditie',unit:'min',cue:'Log de effectieve duur en noteer bijvoorbeeld de gespeelde sets.'},
   {id:'recovery',name:'Wandelen of fietsen',group:'Conditie',unit:'min',cue:'Houd het tempo ontspannen genoeg om te kunnen praten.'},
 ];
+EXERCISES.push(...[{"id": "incline-db", "name": "Incline dumbbell press", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": true, "cue": "Laat beheerst zakken en houd de schouderpositie stabiel."}, {"id": "leg-press", "name": "Leg press", "group": "Kracht", "unit": "reps", "load": "Gewicht op dezelfde machine", "estimate": true, "cue": "Gebruik dezelfde pijnvrije bewegingsuitslag; houd je bekken op de steun."}, {"id": "lateral-raise", "name": "Lateral raise", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": false, "cue": "Hef gecontroleerd opzij, zonder met je romp te zwaaien."}, {"id": "biceps", "name": "Biceps curl", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": false, "cue": "Houd je bovenarmen rustig en strek beheerst terug."}, {"id": "triceps", "name": "Cable triceps pushdown", "group": "Kracht", "unit": "reps", "load": "Gewicht op dezelfde kabel", "estimate": false, "cue": "Strek je ellebogen zonder je romp mee te bewegen."}, {"id": "goblet", "name": "Goblet squat", "group": "Kracht", "unit": "reps", "load": "Gewicht van de dumbbell", "estimate": true, "cue": "Houd het gewicht voor je borst en gebruik een vaste diepte."}, {"id": "floor-press", "name": "Dumbbell floor press", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": true, "cue": "Laat je bovenarmen gecontroleerd de vloer raken."}, {"id": "db-row", "name": "Dumbbell row", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": true, "cue": "Steun stabiel en trek zonder je romp te draaien."}, {"id": "db-rdl", "name": "Dumbbell Romanian deadlift", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": true, "cue": "Duw de heupen achteruit; houd de dumbbells dicht bij je benen."}, {"id": "db-calf", "name": "Dumbbell calf raise", "group": "Kracht", "unit": "reps", "load": "Kg per dumbbell", "estimate": false, "cue": "Beweeg volledig en zonder veren."}, {"id": "db-triceps", "name": "Dumbbell triceps extension", "group": "Kracht", "unit": "reps", "load": "Gewicht van de dumbbell", "estimate": false, "cue": "Gebruik een comfortabele schouderpositie en beheerste elleboogstrekking."}, {"id": "body-squat", "name": "Squat met lichaamsgewicht", "group": "Kracht", "unit": "reps", "cue": "Houd je voeten stabiel en beweeg gecontroleerd."}, {"id": "body-lunge", "name": "Reverse lunge met lichaamsgewicht", "group": "Kracht", "unit": "reps", "cue": "Stap gecontroleerd achteruit; noteer reps per been."}, {"id": "pushup", "name": "Push-up", "group": "Kracht", "unit": "reps", "cue": "Houd je romp stabiel; kies zo nodig een verhoogde steun."}, {"id": "bridge", "name": "Glute bridge", "group": "Kracht", "unit": "reps", "cue": "Strek je heupen zonder je onderrug te overstrekken."}, {"id": "body-calf", "name": "Calf raise met lichaamsgewicht", "group": "Kracht", "unit": "reps", "cue": "Gebruik een stabiele steun en gecontroleerde bewegingsuitslag."}, {"id": "prone-pull", "name": "Prone pull zonder weerstand", "group": "Kracht", "unit": "reps", "cue": "Lig op je buik en beweeg de armen beheerst; dit vervangt geen zware trekoefening."}, {"id": "wall-slide", "name": "Wall slide", "group": "Kracht", "unit": "reps", "cue": "Beweeg je armen langs de muur binnen een comfortabele bewegingsuitslag."}]);
 const exerciseById=Object.fromEntries(EXERCISES.map(x=>[x.id,x]));
 const exerciseByName=Object.fromEntries(EXERCISES.map(x=>[x.name,x]));
 const units={reps:{name:'Herhalingen',suffix:' reps',min:1,step:1},s:{name:'Tijd (s)',suffix:' s',min:.01,step:.01},min:{name:'Duur (min)',suffix:' min',min:.01,step:.01},m:{name:'Afstand (m)',suffix:' m',min:.01,step:.01},cm:{name:'Hoogte (cm)',suffix:' cm',min:.1,step:.1}};
@@ -121,7 +122,7 @@ function cleanEvent(item){
   return {id:String(item.id??uid()),kind:item.kind,title:item.title.trim().slice(0,90),
     time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.time)?item.time:'',
     minutes:bounded(item.minutes,1,720)&&Number.isInteger(item.minutes)?item.minutes:null,
-    note:String(item.note??'').slice(0,400),done:item.done===true};
+    note:String(item.note??'').slice(0,400),done:item.done===true,...cleanPlannerEvent(item)};
 }
 function cleanCheck(item){
   if(!item)return null;
@@ -172,6 +173,7 @@ function syncExercises(keepSelection=false){
 }
 function planOffset(date){
   if(!state.program?.enabled)return null;
+  if(state.program.stopBefore&&date>=state.program.stopBefore)return null;
   const offset=delta(date,state.program.start);
   return offset>=0&&offset<70?offset:null;
 }
@@ -223,7 +225,7 @@ const workoutDay = (day) => ![3,6].includes(weekday(day));
 const typeFor = matchingDayType;
 const setStatus = (id, text) => { $(id).textContent=text; };
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
-const emptyState = () => ({version:1,done:{},meals:{},tests:{},logs:{},workouts:{},nutritionProfile:null,nutritionActivities:{},gymRoutines:{},tutorial:null,recipes:[],products:{},body:[],profiles:[],program:null,blocks:{},events:{},checkins:{},wearables:{},recoveryDevice:null,sessionAdjustments:{},customExercises:{},freeTests:{},timeModes:{},goalsDefined:{},goals:JSON.parse(JSON.stringify(DEFAULT_GOALS))});
+const emptyState = () => ({version:1,done:{},meals:{},tests:{},logs:{},workouts:{},nutritionProfile:null,nutritionActivities:{},dailyTargets:{},lightSessions:{},athletePlans:{},athletePlanId:null,athleteIntake:null,intakeDraft:null,intakePrompted:false,gymRoutines:{},tutorial:null,recipes:[],products:{},body:[],profiles:[],program:null,blocks:{},events:{},checkins:{},wearables:{},recoveryDevice:null,sessionAdjustments:{},customExercises:{},freeTests:{},timeModes:{},goalsDefined:{},goals:JSON.parse(JSON.stringify(DEFAULT_GOALS))});
 let state=emptyState();
 function validateState(data){
   if(!data || data.version!==1 || !Array.isArray(data.body) || !data.done || !data.meals || !data.goals || !data.tests) throw Error('Ongeldig back-upbestand.');
@@ -231,9 +233,10 @@ function validateState(data){
   if(['log','own','estimated'].includes(data.nutritionMode))safe.nutritionMode=data.nutritionMode;
   safe.nutritionProfile=cleanNutritionProfile(data.nutritionProfile);
   for(const [key,item] of Object.entries(data.nutritionActivities??{})){const clean=cleanNutritionActivity(item);if(clean&&key===nutritionActivityKey(clean.date,clean.session))safe.nutritionActivities[key]=clean;}
+  cleanPlannerState(data,safe);
   const hasProgram=monday(data.program?.start);
   const oldBackup=!Object.hasOwn(data,'program')&&(Object.keys(data.done).length>0||Object.keys(data.tests).length>0);
-  if(hasProgram||oldBackup)safe.program={start:hasProgram?data.program.start:LEGACY_START,enabled:oldBackup||data.program.enabled===true};
+  if(hasProgram||oldBackup)safe.program={start:hasProgram?data.program.start:LEGACY_START,enabled:oldBackup||data.program.enabled===true,...(isDate(data.program?.stopBefore)?{stopBefore:data.program.stopBefore}:{})};
   Object.assign(safe,cleanBlock(data,safe.program?.start??LEGACY_START));
   for(const [date,block] of Object.entries(data.blocks??{})){
     if(monday(date)&&date!==safe.program?.start&&block)safe.blocks[date]=cleanBlock(block,date);
@@ -363,6 +366,8 @@ function showTab(tab,updateURL=true){
   if(tab==='tests')tab='about';
   if(!canUseApp()&&!['account','privacy','terms'].includes(tab))tab='account';
   if(!$(tab)?.classList.contains('view'))return;
+  if(tab!=='food'&&$('products-dialog')?.open)$('products-dialog').close();
+  if(tab!=='agenda'&&$('agenda-dialog')?.open)$('agenda-dialog').close();
   if(updateURL&&location.hash!=='#'+tab)history.pushState(null,'','#'+tab);
   for(const view of all('section.view'))view.hidden=view.id!==tab;
   const sportTab=['sport','training','library','about','recovery'].includes(tab);
@@ -373,6 +378,7 @@ function showTab(tab,updateURL=true){
   window.scrollTo(0,0);
 }
 function focusInput(input){
+  if(!input)return;
   input.focus({preventScroll:true});
   input.scrollIntoView({block:'center'});
 }
@@ -393,9 +399,10 @@ function renderSession(date,expanded,context='plan'){
 }
 function renderTraining(){
   if($('training').hidden)return;
+  renderPlanner();
   const selected=!!state.program||programPreview;
   $('program-empty').hidden=selected;
-  $('program-settings').hidden=!selected;
+  $('program-settings').hidden=!selected||!!state.athletePlanId;
   $('program-content').hidden=!selected;
   $('program-cancel').hidden=!!state.program||!programPreview;
   $('program-submit').textContent=state.program?'Programma instellen':'Programma toevoegen';
@@ -467,16 +474,12 @@ function renderToday(){
     '<button type="button" class="btn" data-food-date="'+current+'" data-food-focus>Maaltijd toevoegen</button>'+
     '<button type="button" class="btn" data-recovery-date="'+current+'" data-recovery-focus>Check-in</button>';
   const todayProgram=offset===null?'':'<div class="entry"><div><strong>'+escapeHTML(session(Math.floor(offset/7),weekday(current)).title)+'</strong><small>Vertical Jump'+(state.done[current]?' · ✓ voltooid':'')+'</small></div><button class="btn small" type="button" data-jump="'+current+'">Bekijk sessie</button></div>';
-  $('today-session').innerHTML='<h3>Sportagenda vandaag</h3>'+(items.length||todayProgram?'<div class="list">'+todayProgram+(offset===null?'':testMarkup(current))+items.map(item=>agendaRow(current,item,false)).join('')+'</div>':'<p class="muted small">Er staat vandaag geen sessie in je agenda.</p>');
+  $('today-session').innerHTML='<h3>Sportagenda vandaag</h3>'+(items.length||todayProgram?'<div class="list">'+todayProgram+(offset===null?'':testMarkup(current))+items.map(item=>agendaRow(current,item,false)+plannerTestMarkup(current,item)).join('')+'</div>':'<p class="muted small">Er staat vandaag geen sessie in je agenda.</p>');
   const activeGoal=activeGoalFor(current),goalLabel=activeGoal?(nutritionMode()==='estimated'?'Persoonlijke schatting':'Jouw ingestelde doel'):'Registreren zonder doelen';
   $('today-food').innerHTML='<p class="eyebrow">VOEDING VANDAAG · '+KIND_NAMES[kind]+'</p>'+
     '<div class="row between"><div><div class="stat">'+num(totals.kcal,0)+' <small>'+(activeGoal?' / '+num(activeGoal.kcal,0):'')+' kcal</small></div><div class="small muted">'+num(totals.p)+(activeGoal?' / '+num(activeGoal.p):'')+' g eiwit · '+goalLabel+'</div></div>'+
     '<button class="btn small" type="button" data-adjust-goal="'+kind+'">Doel aanpassen</button></div>';
-  const monday=weekMonday(current), logged=DAYS.filter((_,index)=>state.logs[plusDay(monday,index)]).length;
-  const lastJump=allJumpTests().find(test=>test.running!=null)?.running;
-  $('today-progress').innerHTML='<p class="eyebrow">TRAININGSVOORTGANG</p><div class="stat">'+logged+' <small>'+(logged===1?'logdag':'logdagen')+' deze week</small></div>'+
-    '<p class="muted small">'+(lastJump==null?'Bewaar een sprongtest om je voortgang te volgen.':'Laatste aanloopsprong: '+num(lastJump)+' cm')+'</p>'+
-    '<button class="btn small" data-open="about" type="button">Over mij en voortgang</button>';
+  renderTodayTasks();
   const check=state.checkins[current];
   const watch=state.wearables[current];
   $('today-recovery').innerHTML='<p class="eyebrow">HERSTEL VANDAAG</p>'+recoverySummary(current)+'<p class="muted small spaced">'+
@@ -490,7 +493,7 @@ function renderActiveView(tab,fromSync=false){
   openedViews.add(tab);
   switch(tab){
     case 'today': renderToday(); break;
-    case 'agenda': if(first)openEventForm(current); renderAgenda(); break;
+    case 'agenda': renderAgenda(); break;
     case 'training': if(first||!fromSync)setProgramDate(); renderTraining(); break;
     case 'logbook': if(first){resumeMyGym();resetSetForm();} renderLog(first); break;
     case 'food':
@@ -589,14 +592,17 @@ function entryMacros(t){return labelFor('kcal',t.kcal)+' · E '+num(t.p)+' · K 
 function renderFood(){
   if($('food').hidden)return;
   $('food-date').value=foodDay;
+  $('food-eaten-label').textContent='Gegeten vandaag · '+(state.meals[foodDay]??[]).length+((state.meals[foodDay]??[]).length===1?' item':' items');
   const t=totalsFor(foodDay), g=activeGoalFor(foodDay);
   $('food-totals').innerHTML='<span class="pill">'+KIND_NAMES[typeFor(foodDay)]+'</span>'+
-    totalsKeys.map(k=>'<div class="meter"><div class="row between"><strong>'+totalLabels[k]+'</strong><span>'+num(t[k],k==='kcal'?0:1)+(g?' / '+labelFor(k,g[k]):k==='kcal'?' kcal':' g')+'</span></div>'+(g?'<progress aria-label="'+totalLabels[k]+'" max="'+(g[k]||1)+'" value="'+Math.min(t[k],g[k])+'"></progress>':'')+'</div>').join('');
+    totalsKeys.map(k=>'<div class="meter"><div class="row between"><strong>'+totalLabels[k]+'</strong><span>'+num(t[k],k==='kcal'?0:1)+(g?' / '+labelFor(k,g[k]):k==='kcal'?' kcal':' g')+'</span></div>'+(g&&g[k]>0?'<progress aria-label="'+totalLabels[k]+': '+labelFor(k,t[k])+' van '+labelFor(k,g[k])+'" max="'+g[k]+'" value="'+Math.min(t[k],g[k])+'"></progress>'+(t[k]>g[k]?'<small>'+labelFor(k,t[k]-g[k])+' boven je doel</small>':''):'<small>Geen doel ingesteld</small>')+'</div>').join('');
+  const targetSnapshot=state.dailyTargets[foodDay];
+  const changed=targetSnapshot&&nutritionMode()==='estimated'&&foodDay>=current&&targetSnapshot.fingerprint!==nutritionFingerprint(foodDay);
+  if(changed)$('food-totals').insertAdjacentHTML('beforeend','<p class="notice small">Je planning of profiel is gewijzigd. Je eerder bevestigde doel staat nog actief. <button class="btn small" type="button" data-review-day-target>Dagdoel herberekenen</button></p>');
   const entries=state.meals[foodDay]??[];
   $('food-entries').innerHTML=entries.map(entry=>'<div class="entry"><div><strong>'+escapeHTML(entry.name)+'</strong><small>'+num(entry.amount)+' g/ml · '+entryMacros(calculate(entry))+'</small>'+
     (entry.source?'<small>'+escapeHTML(entry.source)+'</small>':'')+'</div><div class="actions"><button class="btn small" type="button" data-entry-edit="'+escapeHTML(entry.id)+'" aria-label="Wijzig '+escapeHTML(entry.name)+'">Wijzig</button><button class="btn small danger" type="button" data-entry-delete="'+escapeHTML(entry.id)+'" aria-label="Verwijder '+escapeHTML(entry.name)+'">×</button></div></div>').join('') ||
     '<p class="muted small subline">Je hebt voor deze dag nog niets gelogd.</p>';
-  renderFoodWeek();
   renderRecipes();
   renderProducts();
   renderNutritionCalculator();
@@ -618,7 +624,7 @@ function renderFoodWeek(){
     totalsKeys.map(k=>'<td>'+(logged?num(total[k]/logged,k==='kcal'?0:1):'—')+'</td>').join('')+'</tr></tbody></table>';
 }
 function renderTargets(updateForm=true){
-  if($('food').hidden)return;
+  if($('food').hidden&&$('training').hidden)return;
   renderNutritionCalculator(updateForm);
   $('goal-table').innerHTML='<table><thead><tr><th>Dagtype</th><th>kcal</th><th>Eiwit</th><th>Koolh.</th><th>Vet</th></tr></thead><tbody>'+
     Object.entries(state.goals).map(([kind,g])=>'<tr><th scope="row">'+KIND_NAMES[kind]+'</th>'+(nutritionMode()==='own'&&state.goalsDefined[kind]?'<td>'+num(energy(g))+'</td><td>'+num(g.p)+' g</td><td>'+num(g.c)+' g</td><td>'+num(g.f)+' g</td>':'<td colspan="4">Geen actief eigen doel</td>')+'</tr>').join('')+'</tbody></table>';
@@ -686,6 +692,9 @@ function renderTests(){
     '</tbody></table>':'<p class="muted small">Je hebt nog geen gedateerde sprongtests. Geplande tests verschijnen op de eerste en laatste testdag van je programma.</p>';
 }
 function foodMode(mode){
+  foodForm.hidden=!mode||['barcode','ticket'].includes(mode);
+  $('saved-product-field').hidden=mode!=='saved';
+  $('food-method-hint').hidden=!!mode;
   for(const key of ['barcode','ticket','photo'])$('mode-'+key).hidden=mode!==key;
   for(const button of all('[data-mode]')){
     const active=button.dataset.mode===mode;
@@ -695,6 +704,7 @@ function foodMode(mode){
   setStatus('food-status','');
 }
 function setFoodFields(entry){
+  foodForm.hidden=false;
   for(const k of ['name','amount','basis',...totalsKeys])field(foodForm,k).value=entry[k]??(k==='basis'?'100':'');
   field(foodForm,'unit').value=entry.unit==='ml'?'ml':'g';field(foodForm,'preparation').value=Object.hasOwn(PREPARATIONS,entry.preparation)?entry.preparation:'unknown';
   sourceLabel=entry.source??'';
@@ -754,8 +764,8 @@ $('presets').insertAdjacentHTML('beforeend',PRESETS.map(([name],i)=>'<option val
 $('presets').addEventListener('change',loadPreset);
 $('edit-cancel').addEventListener('click',resetFoodForm);
 $('food-date').addEventListener('change',event=>selectFoodDate(event.target.value));
-$('prev-food-week').addEventListener('click',()=>{foodWeek=plusDay(foodWeek,-7);renderFoodWeek();});
-$('next-food-week').addEventListener('click',()=>{foodWeek=plusDay(foodWeek,7);renderFoodWeek();});
+$('prev-food-week').addEventListener('click',()=>{foodWeek=plusDay(foodWeek,-7);renderFoodWeek();renderNutritionCalculator();});
+$('next-food-week').addEventListener('click',()=>{foodWeek=plusDay(foodWeek,7);renderFoodWeek();renderNutritionCalculator();});
 goalsForm.addEventListener('submit',event=>{
   event.preventDefault();
   const g=Object.fromEntries(['p','c','f'].map(k=>[k,number(goalsForm,k)]));
@@ -861,13 +871,7 @@ document.addEventListener('click',event=>{
       focusInput(field(foodForm,'name'));
     }
   }
-  if(data.adjustGoal){
-    showTab('food');
-    $('goal-kind').value=data.adjustGoal;
-    $('goal-details').open=true;
-    renderTargets();
-    focusInput(field(goalsForm,'p'));
-  }
+  if(data.adjustGoal){openIntake();intakeStep=4;showIntakeStep();}
   if(data.entryEdit){
     const entry=(state.meals[foodDay]??[]).find(x=>x.id===data.entryEdit);
     if(entry){
@@ -1060,6 +1064,9 @@ function renderRecipes(){
   if($('food').hidden)return;
   const picked=recipeDay===foodDay?new Set(all('#recipe-builder input:checked').map(x=>x.value)):new Set();
   recipeDay=foodDay;
+  const targetSnapshot=state.dailyTargets[foodDay];
+  const changed=targetSnapshot&&nutritionMode()==='estimated'&&foodDay>=current&&targetSnapshot.fingerprint!==nutritionFingerprint(foodDay);
+  if(changed)$('food-totals').insertAdjacentHTML('beforeend','<p class="notice small">Je planning of profiel is gewijzigd. Je eerder bevestigde doel staat nog actief. <button class="btn small" type="button" data-review-day-target>Dagdoel herberekenen</button></p>');
   const entries=state.meals[foodDay]??[];
   $('recipe-builder').innerHTML=entries.map(x=>
     '<label><input type="checkbox" name="ingredient" value="'+escapeHTML(x.id)+'"'+(picked.has(x.id)?' checked':'')+'> <span>'+escapeHTML(x.name)+' <small>· '+num(x.amount)+' g/ml</small></span></label>'
@@ -1194,7 +1201,7 @@ function logSetup(){
   if(logSession===programLogId(logDate))return {title,exercises:plannedFor(logDate).exercises};
   const event=(state.events[logDate]??[]).find(item=>eventLogId(item)===logSession);
   const type={volleyball:'volleyball',match:'match',recovery:'recovery'};
-  return {title,exercises:type[event?.kind]?[type[event.kind]]:[]};
+  return {title,exercises:event?.planMoves?.length?event.planMoves.map(r=>r.exercise):type[event?.kind]?[type[event.kind]]:[]};
 }
 function currentSets(){
   return (state.logs[logDate]?.sets??[]).filter(set=>set.session===logSession&&set.completed!==false);
@@ -1215,7 +1222,8 @@ function renderLog(loadNote=false){
   $('log-heading').textContent=planned.title;
   $('log-description').textContent=fmtDate(logDate)+' · Vul je sets in en vink af wat je hebt uitgevoerd.';
   $('log-planned').innerHTML='';
-  $('log-test').innerHTML=logSession===programLogId(logDate)?recoveryPlanMarkup(logDate)+testMarkup(logDate):'';
+  const plannedEvent=(state.events[logDate]??[]).find(e=>eventLogId(e)===logSession);
+  $('log-test').innerHTML=logSession===programLogId(logDate)?recoveryPlanMarkup(logDate)+testMarkup(logDate):plannerTestMarkup(logDate,plannedEvent)+plannerRecoveryMarkup(logDate,plannedEvent);
   $('set-list').innerHTML=sets.map((set,i)=>
     '<div class="entry"><div><strong>'+escapeHTML(exerciseById[set.exercise].name)+'</strong><small>'+describeSet(set)+'</small></div>'+
     '<div class="actions"><button class="btn small" type="button" data-edit-set="'+escapeHTML(set.id)+'">Wijzig</button><button class="btn small danger" type="button" data-delete-set="'+escapeHTML(set.id)+'" aria-label="Verwijder set '+(i+1)+'">Wis</button></div></div>'
@@ -1237,7 +1245,10 @@ function selectLog(date,exercise,selected='free',focus=false){
   renderLog(true);
   resetSetForm(exercise);
   if(exercise){$('gym-manual').open=true;if(focus)focusInput(field(setForm,'amount'));}
-  else if(focus)focusInput(document.querySelector('#gym-exercises input')??$('gym-start-planned')??$('gym-new'));
+  else if(focus){
+    const control=document.querySelector('#gym-exercises input')??$('gym-start-planned');
+    if(control)focusInput(control);else{$('gym-manual').open=true;focusInput(field(setForm,'amount'));}
+  }
 }
 function saveDayLog(entry){
   if(entry.sets.length||entry.note||Object.keys(entry.sessionNotes).length)state.logs[logDate]=entry;
@@ -1292,6 +1303,7 @@ function renderLibrary(){
     (record.mode?'<label>Record vergelijken op<select id="time-mode" data-time-exercise="'+x.id+'"><option value="fastest"'+(record.mode==='fastest'?' selected':'')+'>Snelste tijd</option><option value="longest"'+(record.mode==='longest'?' selected':'')+'>Langste duur</option></select></label>':'')+
     '<div class="record-grid">'+metric(record.mode?{fastest:'Snelste tijd',longest:'Langste duur'}[record.mode]:x.unit==='reps'?'Meeste reps in één set':'Hoogste meting',record.highest,record.highest?num(record.highest.amount,2)+unit.suffix:'')+loadedMetrics.join('')+'</div>'+
     '<p class="muted small">Opwarmsets tellen mee in de geschiedenis. Records komen uit werksets.</p>'+
+    (x.estimate&&!record.estimated?'<p class="notice small">Nog geen geschikte set voor een 1RM-schatting. Log 2–10 herhalingen en noteer 0–1 herhaling over bij de set. Gewone werkrecords verschijnen zodra een set is afgevinkt.</p>':'')+
     (x.estimate?'<p class="muted small">De 1RM-schatting gebruikt Epley (gewicht × (1 + reps / 30)) voor sets van 2–10 reps op RPE 9–10. Volg de trend bij dezelfde oefening en opstelling.</p>':'')+
     '<div class="actions"><button class="btn primary small" type="button" data-log-exercise="'+x.id+'">Log op gekozen datum</button></div><h3 class="subline">Geschiedenis</h3>'+
     (history.length?'<p class="small muted">'+history.length+' gelogde '+(history.length===1?'set':'sets')+'</p><div class="set-list">'+history.slice(0,20).map(item=>
@@ -1567,17 +1579,9 @@ function sortedEvents(date){
 }
 function renderAgenda(){
   if($('agenda').hidden)return;
-  $('agenda-heading').textContent=fmtDate(agendaWeek)+' – '+fmtDate(plusDay(agendaWeek,6));
-  $('agenda-list').innerHTML=DAYS.map((name,i)=>{
-    const date=plusDay(agendaWeek,i), items=sortedEvents(date), offset=planOffset(date);
-    const builtIn=offset===null?'':'<div class="entry agenda-entry"><div><strong>'+escapeHTML(session(Math.floor(offset/7),i).title)+'</strong><small>Vertical Jump'+
-      (state.done[date]?' · ✓ voltooid':'')+'</small></div><div class="actions"><button type="button" class="btn small" data-jump="'+date+'">Bekijk sessie</button>'+
-      '<button type="button" class="btn small" data-log-date="'+date+'" data-log-session="'+programLogId(date)+'" data-log-focus>Log een set</button></div></div>';
-    return '<div class="agenda-day"><div class="row between"><h4>'+name+' <small>'+fmtDate(date)+'</small></h4><button type="button" class="btn small" data-new-agenda="'+date+'">Sessie toevoegen</button></div>'+
-      (builtIn||items.length?builtIn+(offset===null?'':testMarkup(date))+items.map(item=>agendaRow(date,item,true)).join(''):'<p class="muted small">Vrij</p>')+'</div>';
-  }).join('');
+  renderCalendar();
 }
-function openEventForm(date,item){
+function openEventForm(date,item,present=false){
   activeEvent=item?{date,id:item.id}:null;
   agendaForm.reset();
   field(agendaForm,'date').value=date;
@@ -1587,6 +1591,9 @@ function openEventForm(date,item){
   $('agenda-submit').textContent=item?'Wijziging bewaren':'Sessie bewaren';
   if(item)for(const key of ['kind','title','time','minutes','note'])field(agendaForm,key).value=item[key]??'';
   setStatus('agenda-status','');
+  if(item||present){if(!$('agenda-dialog').open)$('agenda-dialog').showModal();focusInput(field(agendaForm,'title'));}
+  const activity=item&&state.nutritionActivities[nutritionActivityKey(date,eventLogId(item))];
+  field(agendaForm,'activeMinutes').value=activity?.minutes??'';field(agendaForm,'met').value=activity?.met??'';
 }
 function refreshAgenda(){
   renderAgenda();
@@ -1598,9 +1605,12 @@ agendaForm.addEventListener('submit',event=>{
   const date=value(agendaForm,'date'), repeat=activeEvent?1:number(agendaForm,'repeat');
   if(!isDate(date)||!Number.isInteger(repeat)||!bounded(repeat,1,12))return;
   const previous=activeEvent&&(state.events[activeEvent.date]??[]).find(x=>x.id===activeEvent.id);
-  const item=cleanEvent({id:previous?.id,done:previous?.done,minutes:number(agendaForm,'minutes'),...Object.fromEntries(['kind','title','time','note'].map(k=>[k,value(agendaForm,k)]))});
+  const item=cleanEvent({...previous,id:previous?.id,done:previous?.done,minutes:number(agendaForm,'minutes'),...Object.fromEntries(['kind','title','time','note'].map(k=>[k,value(agendaForm,k)]))});
   if(!item){setStatus('agenda-status','Geef de sessie een naam.');return;}
   const changes=[];
+  const activeMinutes=number(agendaForm,'activeMinutes'),activityMet=number(agendaForm,'met');
+  if((activeMinutes===null)!==(activityMet===null)){setStatus('agenda-status','Vul actieve minuten en intensiteit samen in, of laat beide leeg.');return;}
+  if(activeMinutes!==null&&item.minutes!==null&&activeMinutes>item.minutes){setStatus('agenda-status','Actieve minuten kunnen niet langer zijn dan de totale duur.');return;}
   if(previous){
     deleteEvent(activeEvent.date,previous.id);
     if(activeEvent.date!==date)changes.push(removeItem('event',previous.id,activeEvent.date));
@@ -1610,8 +1620,10 @@ agendaForm.addEventListener('submit',event=>{
     const entry=i?{...item,id:uid()}:item;
     (state.events[day]??=[]).push(entry);
     changes.push(storedListItem('event',entry,day,i?undefined:previous?.order));
+    if(activeMinutes!==null&&activityMet!==null){const key=nutritionActivityKey(day,eventLogId(entry)),activity=cleanNutritionActivity({date:day,session:eventLogId(entry),minutes:activeMinutes,met:activityMet});if(activity){state.nutritionActivities[key]=activity;changes.push(storeItem('meta','nutritionActivity:'+key,activity));}}
   }
-  agendaWeek=weekMonday(date);
+  agendaWeek=weekMonday(date);calendarDate=calendarSelected=date;
+  $('agenda-dialog').close();
   openEventForm(date);
   refreshAgenda();
   saveStatus('agenda-status',repeat===1?'Sessie bewaard.':repeat+' wekelijkse sessies bewaard.',...changes);
@@ -1621,20 +1633,21 @@ function deleteEvent(date,id){
   if(items.length)state.events[date]=items;
   else delete state.events[date];
 }
-$('agenda-cancel').addEventListener('click',()=>openEventForm(field(agendaForm,'date').value||current));
-$('agenda-prev').addEventListener('click',()=>{agendaWeek=plusDay(agendaWeek,-7);renderAgenda();});
-$('agenda-next').addEventListener('click',()=>{agendaWeek=plusDay(agendaWeek,7);renderAgenda();});
+$('agenda-cancel').addEventListener('click',()=>$('agenda-dialog').close());
+$('agenda-prev').addEventListener('click',()=>shiftCalendar(-1));
+$('agenda-next').addEventListener('click',()=>shiftCalendar(1));
 document.addEventListener('click',event=>{
   const data=event.target.closest('button')?.dataset;
   if(!data)return;
   if(data.newAgenda){
     agendaWeek=weekMonday(data.newAgenda);
     showTab('agenda');
-    openEventForm(data.newAgenda);
+    calendarDate=calendarSelected=data.newAgenda;
+    openEventForm(data.newAgenda,undefined,true);
     focusInput(field(agendaForm,'title'));
   }
   if(data.openAgenda){
-    agendaWeek=weekMonday(data.openAgenda);
+    agendaWeek=weekMonday(data.openAgenda);calendarDate=calendarSelected=data.openAgenda;
     showTab('agenda');
   }
   const date=data.agendaDate;
@@ -1774,6 +1787,9 @@ async function startApp(){
   performance.mark('athlete-hub-ready');
 }
 initGym();
+initPlanner();
+initCalendar();
+initInterface();
 initTour();
 startApp();
 let installPrompt;
